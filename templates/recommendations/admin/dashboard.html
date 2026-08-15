@@ -1,0 +1,142 @@
+{% extends 'recommendations/admin/base_admin.html' %}
+{% block title %}Dashboard — TasteSense Admin{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- KPI STATS -->
+<div class="stat-grid">
+    <div class="stat-card">
+        <div class="stat-icon si-orange"><i class="fas fa-store"></i></div>
+        <div class="stat-num">{{ total_restaurants }}</div>
+        <div class="stat-label">Total Restaurants</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon si-green"><i class="fas fa-check-circle"></i></div>
+        <div class="stat-num">{{ active_restaurants }}</div>
+        <div class="stat-label">Active</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon si-orange"><i class="fas fa-crown"></i></div>
+        <div class="stat-num">{{ featured_restaurants }}</div>
+        <div class="stat-label">Featured</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon si-blue"><i class="fas fa-comments"></i></div>
+        <div class="stat-num">{{ total_reviews }}</div>
+        <div class="stat-label">Reviews</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon si-green"><i class="fas fa-smile"></i></div>
+        <div class="stat-num">{{ positive_reviews }}</div>
+        <div class="stat-label">Positive Reviews</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon si-red"><i class="fas fa-flag"></i></div>
+        <div class="stat-num">{{ flagged_reviews }}</div>
+        <div class="stat-label">Flagged Reviews</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon si-orange"><i class="fas fa-star"></i></div>
+        <div class="stat-num">{{ avg_rating }}</div>
+        <div class="stat-label">Avg Rating</div>
+    </div>
+</div>
+
+<!-- TWO COLUMN LAYOUT -->
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; margin-bottom:1.25rem;">
+
+    <!-- Top Sentiment Restaurants -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title"><i class="fas fa-trophy"></i> Top by Sentiment</div>
+            <a href="/manage/restaurants/" style="font-size:0.75rem; color:var(--text-muted); text-decoration:none;">View all →</a>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Restaurant</th><th>Sentiment</th><th>Rating</th></tr></thead>
+                <tbody>
+                {% for r in top_restaurants %}
+                <tr>
+                    <td>
+                        <div style="font-weight:500;">{{ r.name }}</div>
+                        <div style="font-size:0.72rem; color:var(--text-muted);">{{ r.get_cuisine_display }}</div>
+                    </td>
+                    <td><span style="color:{% if r.sentiment_score > 0.3 %}var(--positive){% else %}var(--accent){% endif %}; font-weight:600;">{{ r.sentiment_score|floatformat:3 }}</span></td>
+                    <td><span style="color:var(--accent);">{{ r.avg_rating }} ★</span></td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Recent Reviews -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title"><i class="fas fa-comment-dots"></i> Recent Reviews</div>
+            <a href="/manage/reviews/" style="font-size:0.75rem; color:var(--text-muted); text-decoration:none;">View all →</a>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Reviewer</th><th>Restaurant</th><th>Sentiment</th></tr></thead>
+                <tbody>
+                {% for r in recent_reviews %}
+                <tr>
+                    <td>
+                        <div style="font-weight:500;">{{ r.reviewer_name }}</div>
+                        <div style="font-size:0.72rem; color:var(--text-dim);">{{ r.date_posted|date:"M d" }}</div>
+                    </td>
+                    <td style="color:var(--text-muted); font-size:0.82rem;">{{ r.restaurant.name|truncatechars:20 }}</td>
+                    <td><span class="badge badge-{{ r.sentiment }}">{{ r.sentiment }}</span></td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- RECENTLY ADDED -->
+<div class="card">
+    <div class="card-header">
+        <div class="card-title"><i class="fas fa-clock"></i> Recently Added Restaurants</div>
+        <a href="/manage/restaurants/add/" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Add New</a>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th><th>Cuisine</th><th>Status</th><th>Delivery</th><th>Rating</th><th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for r in recent_restaurants %}
+            <tr>
+                <td>
+                    <div style="font-weight:500;">{{ r.name }}</div>
+                    <div style="font-size:0.72rem; color:var(--text-muted);">{{ r.location|truncatechars:30 }}</div>
+                </td>
+                <td><span style="color:var(--text-muted);">{{ r.get_cuisine_display }}</span></td>
+                <td><span class="badge badge-{{ r.status }}">{{ r.status }}</span></td>
+                <td>
+                    {% if r.swiggy_url or r.zomato_url or r.uber_eats_url %}
+                    <span style="color:var(--positive); font-size:0.75rem;"><i class="fas fa-check-circle"></i> Yes</span>
+                    {% else %}
+                    <span style="color:var(--text-dim); font-size:0.75rem;"><i class="fas fa-times-circle"></i> No</span>
+                    {% endif %}
+                </td>
+                <td><span style="color:var(--accent);">{{ r.avg_rating }} ★</span></td>
+                <td>
+                    <div style="display:flex; gap:0.4rem;">
+                        <a href="/manage/restaurants/{{ r.pk }}/edit/" class="btn btn-ghost btn-sm"><i class="fas fa-edit"></i></a>
+                        <a href="/restaurant/{{ r.pk }}/" target="_blank" class="btn btn-ghost btn-sm"><i class="fas fa-eye"></i></a>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

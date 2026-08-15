@@ -1,0 +1,125 @@
+{% extends 'recommendations/admin/base_admin.html' %}
+{% block title %}Reviews — TasteSense Admin{% endblock %}
+{% block nav_reviews %}active{% endblock %}
+{% block page_title %}Manage Reviews{% endblock %}
+{% block topbar_actions %}{% endblock %}
+
+{% block content %}
+<!-- FILTER -->
+<div class="card" style="margin-bottom:1.25rem;">
+    <div class="card-body" style="padding:1rem 1.25rem;">
+        <form method="get" style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
+            <div class="search-bar" style="flex:1; min-width:200px;">
+                <i class="fas fa-search"></i>
+                <input type="text" name="q" value="{{ q }}" placeholder="Search reviewer, text, restaurant...">
+            </div>
+            <select name="sentiment" style="min-width:140px; padding:0.55rem 0.8rem;">
+                <option value="">All Sentiments</option>
+                <option value="positive" {% if sentiment == 'positive' %}selected{% endif %}>Positive</option>
+                <option value="neutral" {% if sentiment == 'neutral' %}selected{% endif %}>Neutral</option>
+                <option value="negative" {% if sentiment == 'negative' %}selected{% endif %}>Negative</option>
+            </select>
+            <select name="flagged" style="min-width:130px; padding:0.55rem 0.8rem;">
+                <option value="">All Reviews</option>
+                <option value="1" {% if flagged == '1' %}selected{% endif %}>Flagged Only</option>
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-filter"></i> Filter</button>
+            {% if q or sentiment or flagged %}
+            <a href="/manage/reviews/" class="btn btn-ghost btn-sm"><i class="fas fa-times"></i> Clear</a>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+{% if flagged_count %}
+<div class="alert alert-error" style="margin-bottom:1rem;">
+    <i class="fas fa-flag"></i>
+    <strong>{{ flagged_count }} flagged review{{ flagged_count|pluralize }}</strong> need your attention.
+    <a href="?flagged=1" style="color:var(--negative); margin-left:0.5rem; font-weight:600;">View flagged →</a>
+</div>
+{% endif %}
+
+<!-- REVIEWS TABLE -->
+<div class="card">
+    <div class="card-header">
+        <div class="card-title"><i class="fas fa-comments"></i> Reviews <span style="font-weight:400; color:var(--text-muted); font-size:0.8rem;">({{ total }})</span></div>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Reviewer</th>
+                    <th>Restaurant</th>
+                    <th>Rating</th>
+                    <th>Sentiment</th>
+                    <th>Review</th>
+                    <th>Date</th>
+                    <th>Flags</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for r in reviews %}
+            <tr {% if r.is_flagged %}style="background:rgba(248,113,113,0.04);"{% endif %}>
+                <td>
+                    <div style="font-weight:600;">{{ r.reviewer_name }}</div>
+                    {% if r.is_verified %}<span style="font-size:0.65rem; color:var(--positive);"><i class="fas fa-check-circle"></i> Verified</span>{% endif %}
+                    {% if r.is_flagged %}<span style="font-size:0.65rem; color:var(--negative);"><i class="fas fa-flag"></i> Flagged</span>{% endif %}
+                </td>
+                <td>
+                    <a href="/restaurant/{{ r.restaurant.pk }}/" target="_blank" style="color:var(--text-muted); text-decoration:none; font-size:0.82rem;">
+                        {{ r.restaurant.name|truncatechars:22 }} <i class="fas fa-external-link-alt" style="font-size:0.6rem;"></i>
+                    </a>
+                </td>
+                <td>
+                    <span style="color:var(--accent); font-weight:600;">{{ r.rating }}</span>
+                    <i class="fas fa-star" style="color:var(--accent); font-size:0.65rem;"></i>
+                </td>
+                <td><span class="badge badge-{{ r.sentiment }}">{{ r.sentiment }}</span><div style="font-size:0.68rem; color:var(--text-dim); margin-top:2px;">{{ r.sentiment_score|floatformat:3 }}</div></td>
+                <td style="max-width:280px;">
+                    <div style="font-size:0.82rem; color:var(--text-muted); line-height:1.5;">{{ r.text|truncatechars:120 }}</div>
+                </td>
+                <td style="font-size:0.78rem; color:var(--text-muted); white-space:nowrap;">{{ r.date_posted|date:"M d, Y" }}</td>
+                <td>
+                    <div style="display:flex; gap:0.3rem;">
+                        {% if r.is_flagged %}<span class="badge badge-negative"><i class="fas fa-flag"></i></span>{% endif %}
+                        {% if r.is_verified %}<span class="badge badge-positive"><i class="fas fa-check"></i></span>{% endif %}
+                    </div>
+                </td>
+                <td>
+                    <div style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+                        <form method="post" action="/manage/reviews/{{ r.pk }}/action/" style="display:inline;">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="flag">
+                            <button type="submit" class="btn btn-sm {% if r.is_flagged %}btn-danger{% else %}btn-ghost{% endif %}" title="{% if r.is_flagged %}Unflag{% else %}Flag{% endif %}">
+                                <i class="fas fa-flag"></i>
+                            </button>
+                        </form>
+                        <form method="post" action="/manage/reviews/{{ r.pk }}/action/" style="display:inline;">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="verify">
+                            <button type="submit" class="btn btn-sm {% if r.is_verified %}btn-primary{% else %}btn-ghost{% endif %}" title="{% if r.is_verified %}Unverify{% else %}Verify{% endif %}">
+                                <i class="fas fa-check-circle"></i>
+                            </button>
+                        </form>
+                        <form method="post" action="/manage/reviews/{{ r.pk }}/action/" style="display:inline;" onsubmit="return confirm('Delete this review?')">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete">
+                            <button type="submit" class="btn btn-danger btn-sm" title="Delete">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="8" style="text-align:center; padding:2.5rem; color:var(--text-muted);">
+                <i class="fas fa-comment-slash" style="font-size:2rem; margin-bottom:0.75rem; display:block; color:var(--text-dim);"></i>
+                No reviews found.
+            </td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

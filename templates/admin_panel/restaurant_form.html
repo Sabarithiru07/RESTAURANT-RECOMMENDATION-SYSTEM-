@@ -1,0 +1,278 @@
+{% extends 'admin_panel/base.html' %}
+{% block title %}{{ action }} Restaurant — TasteSense Admin{% endblock %}
+{% block topbar_title %}
+  <i class="fas fa-{% if action == 'Add' %}plus-circle{% else %}pen{% endif %}" style="color:var(--accent)"></i>
+  {{ action }} Restaurant{% if restaurant %}: {{ restaurant.name }}{% endif %}
+{% endblock %}
+{% block nav_restaurants %}{% if action == 'Edit' %}active{% endif %}{% endblock %}
+{% block nav_add %}{% if action == 'Add' %}active{% endif %}{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr {% if restaurant %}340px{% endif %};gap:1.5rem;align-items:start;">
+
+  <!-- FORM -->
+  <div>
+    <form method="post">
+      {% csrf_token %}
+
+      <!-- Basic Info -->
+      <div class="card" style="margin-bottom:1.25rem;">
+        <div class="card-header">
+          <div class="card-title"><i class="fas fa-info-circle"></i> Basic Information</div>
+        </div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group full">
+              <label class="form-label"><i class="fas fa-font"></i> Restaurant Name *</label>
+              <input type="text" name="name" class="form-input" required placeholder="e.g. The Golden Fork"
+                     value="{{ restaurant.name|default:'' }}">
+            </div>
+            <div class="form-group">
+              <label class="form-label"><i class="fas fa-utensils"></i> Cuisine *</label>
+              <select name="cuisine" class="form-select" required>
+                {% for key,label in cuisines %}
+                <option value="{{ key }}" {% if restaurant.cuisine == key %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label"><i class="fas fa-dollar-sign"></i> Price Range</label>
+              <select name="price_range" class="form-select">
+                {% for val,sym in restaurant.PRICE_CHOICES|default:"" %}
+                <option value="{{ val }}" {% if restaurant.price_range == val %}selected{% endif %}>{{ sym }} — {{ val }}</option>
+                {% endfor %}
+                {% if not restaurant %}
+                <option value="1">$ — Budget</option>
+                <option value="2" selected>$$ — Moderate</option>
+                <option value="3">$$$ — Expensive</option>
+                <option value="4">$$$$ — Fine Dining</option>
+                {% endif %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label"><i class="fas fa-map-marker-alt"></i> Location (short)</label>
+              <input type="text" name="location" class="form-input" placeholder="e.g. 123 Main St, Downtown"
+                     value="{{ restaurant.location|default:'' }}">
+            </div>
+            <div class="form-group full">
+              <label class="form-label"><i class="fas fa-road"></i> Full Address</label>
+              <input type="text" name="address" class="form-input" placeholder="Street, City, State ZIP"
+                     value="{{ restaurant.address|default:'' }}">
+            </div>
+            <div class="form-group full">
+              <label class="form-label"><i class="fas fa-align-left"></i> Description</label>
+              <textarea name="description" class="form-textarea" placeholder="Describe the restaurant, its ambiance, specialties…">{{ restaurant.description|default:'' }}</textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label"><i class="fas fa-clock"></i> Opening Hours</label>
+              <input type="text" name="opening_hours" class="form-input" placeholder="Mon–Sun 11AM – 10PM"
+                     value="{{ restaurant.opening_hours|default:'' }}">
+            </div>
+            <div class="form-group">
+              <label class="form-label"><i class="fas fa-phone"></i> Phone</label>
+              <input type="text" name="phone" class="form-input" placeholder="+1-555-0101"
+                     value="{{ restaurant.phone|default:'' }}">
+            </div>
+            <div class="form-group">
+              <label class="form-label"><i class="fas fa-globe"></i> Website</label>
+              <input type="url" name="website" class="form-input" placeholder="https://restaurant.com"
+                     value="{{ restaurant.website|default:'' }}">
+            </div>
+            <div class="form-group">
+              <label class="form-label"><i class="fas fa-tags"></i> Tags</label>
+              <input type="text" name="tags" class="form-input" placeholder="cozy, vegan-friendly, rooftop"
+                     value="{{ restaurant.tags|default:'' }}">
+              <span class="form-hint">Comma-separated keywords</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label"><i class="fas fa-toggle-on"></i> Status</label>
+              <select name="status" class="form-select">
+                <option value="active" {% if restaurant.status == 'active' or not restaurant %}selected{% endif %}>Active</option>
+                <option value="featured" {% if restaurant.status == 'featured' %}selected{% endif %}>⭐ Featured</option>
+                <option value="inactive" {% if restaurant.status == 'inactive' %}selected{% endif %}>Inactive</option>
+              </select>
+            </div>
+            <div class="form-group full">
+              <label class="form-label"><i class="fas fa-image"></i> Image URL</label>
+              <input type="url" name="image_url" id="imageUrlInput" class="form-input"
+                     placeholder="https://images.unsplash.com/…"
+                     value="{{ restaurant.image_url|default:'' }}"
+                     oninput="previewImage(this.value)">
+              <span class="form-hint">Direct image URL (Unsplash, Imgur, etc.)</span>
+              <div id="imgPreview" style="margin-top:0.6rem;display:{% if restaurant.image_url %}block{% else %}none{% endif %};">
+                <img id="previewImg" src="{{ restaurant.image_url|default:'' }}" alt="preview"
+                     style="width:100%;max-height:160px;object-fit:cover;border-radius:9px;border:1px solid var(--border);">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Delivery / CTA URLs -->
+      <div class="card" style="margin-bottom:1.25rem;">
+        <div class="card-header">
+          <div class="card-title"><i class="fas fa-motorcycle"></i> Delivery & Order Links (CTA Buttons)</div>
+        </div>
+        <div class="card-body">
+          <p style="font-size:0.78rem;color:var(--muted);margin-bottom:1.1rem;">
+            These URLs power the <strong style="color:var(--text);">Call</strong> and <strong style="color:var(--text);">Order Online</strong> buttons shown to users on every restaurant card and detail page.
+          </p>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" style="color:#fc5800;"><i class="fas fa-motorcycle"></i> Swiggy URL</label>
+              <input type="url" name="swiggy_url" class="form-input" placeholder="https://www.swiggy.com/restaurants/…"
+                     value="{{ restaurant.swiggy_url|default:'' }}"
+                     style="border-color:rgba(252,88,0,0.2);">
+            </div>
+            <div class="form-group">
+              <label class="form-label" style="color:#e1322c;"><i class="fas fa-utensils"></i> Zomato URL</label>
+              <input type="url" name="zomato_url" class="form-input" placeholder="https://www.zomato.com/…"
+                     value="{{ restaurant.zomato_url|default:'' }}"
+                     style="border-color:rgba(225,50,44,0.2);">
+            </div>
+            <div class="form-group">
+              <label class="form-label"><i class="fas fa-car"></i> Uber Eats URL</label>
+              <input type="url" name="uber_eats_url" class="form-input" placeholder="https://www.ubereats.com/…"
+                     value="{{ restaurant.uber_eats_url|default:'' }}">
+            </div>
+            <div class="form-group">
+              <label class="form-label" style="color:#4285f4;"><i class="fas fa-map-marker-alt"></i> Google Maps URL</label>
+              <input type="url" name="google_maps_url" class="form-input" placeholder="https://maps.google.com/…"
+                     value="{{ restaurant.google_maps_url|default:'' }}"
+                     style="border-color:rgba(66,133,244,0.2);">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:0.75rem;align-items:center;">
+        <button type="submit" class="topbar-btn primary" style="padding:0.65rem 1.5rem;font-size:0.88rem;">
+          <i class="fas fa-save"></i> {{ action }} Restaurant
+        </button>
+        <a href="/admin-panel/restaurants/" class="topbar-btn"><i class="fas fa-times"></i> Cancel</a>
+        {% if restaurant %}
+        <a href="/restaurant/{{ restaurant.pk }}/" target="_blank" class="topbar-btn" style="margin-left:auto;">
+          <i class="fas fa-eye"></i> View on Site
+        </a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <!-- SIDEBAR: Stats + Reviews (Edit mode only) -->
+  {% if restaurant %}
+  <div style="display:flex;flex-direction:column;gap:1rem;">
+
+    <!-- Stats -->
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="fas fa-chart-bar"></i> Sentiment Stats</div></div>
+      <div class="card-body">
+        <div style="display:flex;flex-direction:column;gap:0.65rem;">
+          <div>
+            <div style="font-size:0.7rem;color:var(--muted);margin-bottom:0.25rem;">Sentiment Score</div>
+            <div style="font-family:'Playfair Display',serif;font-size:1.8rem;font-weight:700;
+                        color:{% if restaurant.sentiment_score > 0.3 %}var(--positive){% elif restaurant.sentiment_score < 0 %}var(--negative){% else %}var(--accent){% endif %};">
+              {{ restaurant.sentiment_score|floatformat:3 }}
+            </div>
+          </div>
+          <div style="display:flex;height:8px;border-radius:4px;overflow:hidden;gap:1px;">
+            <div style="width:{{ restaurant.positive_pct|floatformat:0 }}%;background:var(--positive);border-radius:4px;"></div>
+            <div style="width:{{ restaurant.neutral_pct|floatformat:0 }}%;background:var(--neutral);border-radius:4px;"></div>
+            <div style="width:{{ restaurant.negative_pct|floatformat:0 }}%;background:var(--negative);border-radius:4px;"></div>
+          </div>
+          <div style="display:flex;gap:0.75rem;font-size:0.72rem;flex-wrap:wrap;">
+            <span style="color:var(--positive);"><i class="fas fa-smile"></i> {{ restaurant.positive_pct|floatformat:0 }}%</span>
+            <span style="color:var(--neutral);"><i class="fas fa-meh"></i> {{ restaurant.neutral_pct|floatformat:0 }}%</span>
+            <span style="color:var(--negative);"><i class="fas fa-frown"></i> {{ restaurant.negative_pct|floatformat:0 }}%</span>
+          </div>
+          <div style="border-top:1px solid var(--border);padding-top:0.65rem;display:flex;justify-content:space-between;font-size:0.8rem;">
+            <span style="color:var(--muted);">Avg Rating</span>
+            <span style="color:var(--accent);font-weight:600;">{{ restaurant.avg_rating }} ★</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:0.8rem;">
+            <span style="color:var(--muted);">Total Reviews</span>
+            <span style="font-weight:600;">{{ restaurant.total_reviews }}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:0.8rem;">
+            <span style="color:var(--muted);">Status</span>
+            <span class="badge badge-{{ restaurant.status }}">{{ restaurant.status }}</span>
+          </div>
+        </div>
+        {% if keywords %}
+        <div style="margin-top:0.85rem;padding-top:0.85rem;border-top:1px solid var(--border);">
+          <div style="font-size:0.68rem;color:var(--dim);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:0.5rem;">Top Keywords</div>
+          <div style="display:flex;flex-wrap:wrap;gap:0.3rem;">
+            {% for kw in keywords %}<span style="background:var(--surface2);border-radius:20px;padding:0.15rem 0.5rem;font-size:0.68rem;color:var(--muted);">{{ kw }}</span>{% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Recent Reviews -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><i class="fas fa-comments"></i> Reviews ({{ restaurant.total_reviews }})</div>
+        <a href="/admin-panel/reviews/?q={{ restaurant.name }}" style="font-size:0.72rem;color:var(--muted);text-decoration:none;">Manage →</a>
+      </div>
+      <div style="max-height:400px;overflow-y:auto;">
+        {% for review in reviews|slice:":8" %}
+        <div style="padding:0.85rem 1.1rem;border-bottom:1px solid rgba(255,255,255,0.03);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
+            <span style="font-weight:600;font-size:0.82rem;">{{ review.reviewer_name }}</span>
+            <div style="display:flex;align-items:center;gap:0.4rem;">
+              <span class="badge badge-{{ review.sentiment }}">{{ review.sentiment }}</span>
+              {% if review.is_flagged %}<i class="fas fa-flag" style="color:var(--accent);font-size:0.7rem;" title="Flagged"></i>{% endif %}
+              {% if review.is_verified %}<i class="fas fa-check-circle" style="color:var(--positive);font-size:0.7rem;" title="Verified"></i>{% endif %}
+            </div>
+          </div>
+          <div style="font-size:0.78rem;color:var(--muted);line-height:1.5;margin-bottom:0.4rem;">{{ review.text|truncatechars:100 }}</div>
+          <div style="display:flex;gap:0.35rem;">
+            <form method="post" action="/admin-panel/reviews/{{ review.pk }}/action/" style="display:inline;">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="flag">
+              <button type="submit" class="action-btn flag" style="font-size:0.67rem;padding:0.15rem 0.45rem;">
+                <i class="fas fa-flag"></i> {% if review.is_flagged %}Unflag{% else %}Flag{% endif %}
+              </button>
+            </form>
+            <form method="post" action="/admin-panel/reviews/{{ review.pk }}/action/" style="display:inline;">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="delete">
+              <button type="submit" class="action-btn delete" style="font-size:0.67rem;padding:0.15rem 0.45rem;"
+                      onclick="return confirm('Delete this review?')">
+                <i class="fas fa-trash"></i> Delete
+              </button>
+            </form>
+          </div>
+        </div>
+        {% empty %}
+        <div style="padding:1.5rem;text-align:center;color:var(--muted);font-size:0.8rem;">No reviews yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Danger zone -->
+    <div class="card" style="border-color:rgba(248,113,113,0.2);">
+      <div class="card-header" style="border-color:rgba(248,113,113,0.15);">
+        <div class="card-title" style="color:var(--negative);"><i class="fas fa-exclamation-triangle"></i> Danger Zone</div>
+      </div>
+      <div class="card-body">
+        <p style="font-size:0.78rem;color:var(--muted);margin-bottom:0.85rem;">Permanently delete this restaurant and all its reviews.</p>
+        <a href="/admin-panel/restaurants/{{ restaurant.pk }}/delete/" class="action-btn delete" style="padding:0.45rem 0.9rem;">
+          <i class="fas fa-trash-alt"></i> Delete Restaurant
+        </a>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+function previewImage(url) {
+  const wrap = document.getElementById('imgPreview');
+  const img = document.getElementById('previewImg');
+  if (url) { img.src = url; wrap.style.display = 'block'; }
+  else { wrap.style.display = 'none'; }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% extends 'admin_panel/base.html' %}
+{% block title %}Dashboard — TasteSense Admin{% endblock %}
+{% block topbar_title %}<i class="fas fa-chart-line" style="color:var(--accent)"></i> Dashboard{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon orange"><i class="fas fa-store"></i></div>
+    <div class="stat-value">{{ total_restaurants }}</div>
+    <div class="stat-label">Total Restaurants</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon blue"><i class="fas fa-comments"></i></div>
+    <div class="stat-value">{{ total_reviews }}</div>
+    <div class="stat-label">Total Reviews</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon green"><i class="fas fa-smile"></i></div>
+    <div class="stat-value">{{ positive_pct }}%</div>
+    <div class="stat-label">Positive Sentiment</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon red"><i class="fas fa-frown"></i></div>
+    <div class="stat-value">{{ negative_pct }}%</div>
+    <div class="stat-label">Negative Sentiment</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon orange"><i class="fas fa-star"></i></div>
+    <div class="stat-value">{{ avg_rating }}</div>
+    <div class="stat-label">Avg Star Rating</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon orange"><i class="fas fa-crown"></i></div>
+    <div class="stat-value">{{ featured_count }}</div>
+    <div class="stat-label">Featured</div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.25rem;">
+
+  <!-- Top by Sentiment -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title"><i class="fas fa-trophy"></i> Top by Sentiment</div>
+      <a href="/admin-panel/restaurants/" style="font-size:0.75rem;color:var(--muted);text-decoration:none;">View all →</a>
+    </div>
+    <div style="overflow:hidden;">
+      <table class="data-table">
+        <thead><tr><th>#</th><th>Restaurant</th><th>Score</th><th>Rating</th></tr></thead>
+        <tbody>
+          {% for r in top_restaurants %}
+          <tr>
+            <td style="color:var(--dim);font-size:0.8rem;">{{ forloop.counter }}</td>
+            <td>
+              <a href="/admin-panel/restaurants/{{ r.pk }}/edit/">{{ r.name }}</a>
+              <div style="font-size:0.7rem;color:var(--muted);">{{ r.get_cuisine_display }}</div>
+            </td>
+            <td>
+              <span style="color:{% if r.sentiment_score > 0.3 %}var(--positive){% elif r.sentiment_score < 0 %}var(--negative){% else %}var(--accent){% endif %};font-weight:600;font-size:0.82rem;">
+                {{ r.sentiment_score|floatformat:3 }}
+              </span>
+            </td>
+            <td><span class="stars">{% for i in "12345" %}{% if forloop.counter <= r.avg_rating %}★{% else %}☆{% endif %}{% endfor %}</span> <span style="font-size:0.75rem;color:var(--muted);">{{ r.avg_rating }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Recent Reviews -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title"><i class="fas fa-clock"></i> Recent Reviews</div>
+      <a href="/admin-panel/reviews/" style="font-size:0.75rem;color:var(--muted);text-decoration:none;">View all →</a>
+    </div>
+    <div style="overflow:hidden;">
+      <table class="data-table">
+        <thead><tr><th>Reviewer</th><th>Restaurant</th><th>Sentiment</th></tr></thead>
+        <tbody>
+          {% for r in recent_reviews %}
+          <tr>
+            <td>
+              <div style="font-weight:500;">{{ r.reviewer_name }}</div>
+              <div style="font-size:0.7rem;color:var(--muted);">{{ r.date_posted|date:"M d" }}</div>
+            </td>
+            <td style="font-size:0.8rem;color:var(--muted);">{{ r.restaurant.name }}</td>
+            <td>
+              <span class="badge badge-{{ r.sentiment }}">{{ r.sentiment }}</span>
+              {% if r.is_flagged %}<span class="badge" style="background:rgba(245,166,35,0.1);color:var(--accent);margin-left:2px;"><i class="fas fa-flag"></i></span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="card">
+  <div class="card-header">
+    <div class="card-title"><i class="fas fa-bolt"></i> Quick Actions</div>
+  </div>
+  <div class="card-body" style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+    <a href="/admin-panel/restaurants/add/" class="topbar-btn primary"><i class="fas fa-plus"></i> Add Restaurant</a>
+    <a href="/admin-panel/restaurants/" class="topbar-btn"><i class="fas fa-store"></i> Manage Restaurants</a>
+    <a href="/admin-panel/reviews/" class="topbar-btn"><i class="fas fa-comments"></i> Moderate Reviews</a>
+    {% if flagged_reviews > 0 %}
+    <a href="/admin-panel/reviews/?flagged=1" class="topbar-btn" style="color:var(--accent);border-color:rgba(245,166,35,0.3);">
+      <i class="fas fa-flag"></i> {{ flagged_reviews }} Flagged Review{{ flagged_reviews|pluralize }}
+    </a>
+    {% endif %}
+    <a href="/analytics/" target="_blank" class="topbar-btn"><i class="fas fa-chart-bar"></i> Analytics</a>
+  </div>
+</div>
+{% endblock %}

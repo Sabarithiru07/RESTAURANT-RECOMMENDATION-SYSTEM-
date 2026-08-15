@@ -1,0 +1,251 @@
+{% extends 'recommendations/admin/base_admin.html' %}
+{% block title %}{% if is_edit %}Edit {{ restaurant.name }}{% else %}Add Restaurant{% endif %} — TasteSense Admin{% endblock %}
+{% if is_edit %}{% block nav_restaurants %}active{% endblock %}{% else %}{% block nav_add %}active{% endblock %}{% endif %}
+{% block page_title %}{% if is_edit %}Edit Restaurant{% else %}Add New Restaurant{% endif %}{% endblock %}
+{% block topbar_actions %}
+<a href="/manage/restaurants/" class="topbar-btn ghost"><i class="fas fa-arrow-left"></i> Back to List</a>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.form-section { margin-bottom:1.75rem; }
+.platform-card {
+    background:var(--surface2); border:1px solid var(--border);
+    border-radius:12px; padding:1rem 1.25rem;
+    display:flex; align-items:center; gap:1rem;
+}
+.platform-icon { width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:1.1rem; flex-shrink:0; }
+.platform-name { font-weight:600; font-size:0.85rem; margin-bottom:0.15rem; }
+.platform-sub { font-size:0.72rem; color:var(--text-muted); }
+.char-count { font-size:0.7rem; color:var(--text-dim); text-align:right; margin-top:0.2rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<form method="post" id="restaurantForm">
+{% csrf_token %}
+
+<div style="display:grid; grid-template-columns:1fr 320px; gap:1.25rem; align-items:start;">
+
+    <!-- MAIN FORM -->
+    <div>
+        <!-- Basic Info -->
+        <div class="card form-section">
+            <div class="card-header">
+                <div class="card-title"><i class="fas fa-info-circle"></i> Basic Information</div>
+            </div>
+            <div class="card-body">
+                <div class="form-grid">
+                    <div class="form-group full">
+                        <label>Restaurant Name <span class="req">*</span></label>
+                        <input type="text" name="name" value="{% if is_edit %}{{ restaurant.name }}{% endif %}" placeholder="e.g. Bella Napoli" required maxlength="200">
+                    </div>
+                    <div class="form-group">
+                        <label>Cuisine Type <span class="req">*</span></label>
+                        <select name="cuisine" required>
+                            <option value="">— Select cuisine —</option>
+                            {% for val, label in cuisines %}
+                            <option value="{{ val }}" {% if is_edit and restaurant.cuisine == val %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Price Range</label>
+                        <select name="price_range">
+                            {% for val, label in price_choices %}
+                            <option value="{{ val }}" {% if is_edit and restaurant.price_range == val %}selected{% elif not is_edit and val == 2 %}selected{% endif %}>{{ label }} — {{ val|yesno:"Budget,Moderate,Upscale,Fine Dining" }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Status</label>
+                        <select name="status">
+                            {% for val, label in statuses %}
+                            <option value="{{ val }}" {% if is_edit and restaurant.status == val %}selected{% elif not is_edit and val == 'active' %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>City / Area</label>
+                        <input type="text" name="location" value="{% if is_edit %}{{ restaurant.location }}{% endif %}" placeholder="e.g. Koramangala, Bangalore">
+                    </div>
+                    <div class="form-group">
+                        <label>Phone Number</label>
+                        <input type="tel" name="phone" value="{% if is_edit %}{{ restaurant.phone }}{% endif %}" placeholder="+91-98765-43210">
+                    </div>
+                    <div class="form-group full">
+                        <label>Full Address</label>
+                        <input type="text" name="address" value="{% if is_edit %}{{ restaurant.address }}{% endif %}" placeholder="123 MG Road, Indiranagar, Bangalore 560038">
+                    </div>
+                    <div class="form-group full">
+                        <label>Description <span class="req">*</span></label>
+                        <textarea name="description" id="descText" placeholder="Describe the restaurant's ambiance, specialties, and what makes it unique..." maxlength="1000" oninput="updateChar('descText','descCount')">{% if is_edit %}{{ restaurant.description }}{% endif %}</textarea>
+                        <div class="char-count"><span id="descCount">0</span>/1000</div>
+                    </div>
+                    <div class="form-group">
+                        <label>Opening Hours</label>
+                        <input type="text" name="opening_hours" value="{% if is_edit %}{{ restaurant.opening_hours }}{% endif %}" placeholder="Mon–Sun 11:00 AM – 11:00 PM">
+                    </div>
+                    <div class="form-group">
+                        <label>Website</label>
+                        <input type="url" name="website" value="{% if is_edit %}{{ restaurant.website }}{% endif %}" placeholder="https://restaurant.com">
+                    </div>
+                    <div class="form-group full">
+                        <label>Tags <span class="form-hint" style="font-size:0.7rem; color:var(--text-dim); font-style:normal;">(comma-separated)</span></label>
+                        <input type="text" name="tags" value="{% if is_edit %}{{ restaurant.tags }}{% endif %}" placeholder="romantic, outdoor-seating, vegan-friendly, live-music">
+                        <div class="form-hint">Helps users find your restaurant via filters</div>
+                    </div>
+                    <div class="form-group full">
+                        <label>Image URL</label>
+                        <input type="url" name="image_url" value="{% if is_edit %}{{ restaurant.image_url }}{% endif %}" placeholder="https://images.unsplash.com/...">
+                    </div>
+                    <div class="form-group full">
+                        <label>Google Maps Link</label>
+                        <input type="url" name="google_maps_url" value="{% if is_edit %}{{ restaurant.google_maps_url }}{% endif %}" placeholder="https://maps.google.com/?q=...">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- DELIVERY PLATFORMS -->
+        <div class="card form-section">
+            <div class="card-header">
+                <div class="card-title"><i class="fas fa-motorcycle"></i> Delivery & Ordering Platforms</div>
+                <span style="font-size:0.75rem; color:var(--text-muted);">Shown as CTAs on the restaurant card</span>
+            </div>
+            <div class="card-body">
+                <div style="display:flex; flex-direction:column; gap:0.85rem;">
+
+                    <div class="platform-card">
+                        <div class="platform-icon" style="background:rgba(252,128,25,0.12); color:#fc8019;">
+                            <i class="fas fa-motorcycle"></i>
+                        </div>
+                        <div style="flex:1;">
+                            <div class="platform-name" style="color:#fc8019;">Swiggy</div>
+                            <div class="platform-sub">India's leading food delivery platform</div>
+                        </div>
+                        <input type="url" name="swiggy_url" value="{% if is_edit %}{{ restaurant.swiggy_url }}{% endif %}" placeholder="https://www.swiggy.com/restaurants/..." style="flex:2; min-width:0;">
+                    </div>
+
+                    <div class="platform-card">
+                        <div class="platform-icon" style="background:rgba(226,68,54,0.12); color:#e24436;">
+                            <i class="fas fa-utensils"></i>
+                        </div>
+                        <div style="flex:1;">
+                            <div class="platform-name" style="color:#e24436;">Zomato</div>
+                            <div class="platform-sub">Restaurant discovery & delivery</div>
+                        </div>
+                        <input type="url" name="zomato_url" value="{% if is_edit %}{{ restaurant.zomato_url }}{% endif %}" placeholder="https://www.zomato.com/..." style="flex:2; min-width:0;">
+                    </div>
+
+                    <div class="platform-card">
+                        <div class="platform-icon" style="background:rgba(6,211,40,0.12); color:#06d328;">
+                            <i class="fas fa-car"></i>
+                        </div>
+                        <div style="flex:1;">
+                            <div class="platform-name" style="color:#06d328;">Uber Eats</div>
+                            <div class="platform-sub">Global food delivery service</div>
+                        </div>
+                        <input type="url" name="uber_eats_url" value="{% if is_edit %}{{ restaurant.uber_eats_url }}{% endif %}" placeholder="https://www.ubereats.com/store/..." style="flex:2; min-width:0;">
+                    </div>
+
+                </div>
+                <div style="margin-top:1rem; padding:0.75rem; background:rgba(245,166,35,0.05); border:1px solid rgba(245,166,35,0.12); border-radius:9px; font-size:0.78rem; color:var(--text-muted);">
+                    <i class="fas fa-lightbulb" style="color:var(--accent);"></i>
+                    Tip: Add at least one delivery link to show <strong style="color:var(--text);">Order Now</strong> and <strong style="color:var(--text);">Call</strong> buttons on recommendation cards.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT SIDEBAR -->
+    <div>
+        <!-- Publish box -->
+        <div class="card form-section">
+            <div class="card-header">
+                <div class="card-title"><i class="fas fa-paper-plane"></i> Publish</div>
+            </div>
+            <div class="card-body">
+                <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding:0.8rem; font-size:0.9rem; margin-bottom:0.75rem;">
+                    <i class="fas fa-{% if is_edit %}save{% else %}plus-circle{% endif %}"></i>
+                    {% if is_edit %}Save Changes{% else %}Add Restaurant{% endif %}
+                </button>
+                <a href="/manage/restaurants/" class="btn btn-ghost" style="width:100%; justify-content:center;">
+                    <i class="fas fa-times"></i> Cancel
+                </a>
+            </div>
+        </div>
+
+        <!-- Preview (edit only) -->
+        {% if is_edit %}
+        <div class="card form-section">
+            <div class="card-header">
+                <div class="card-title"><i class="fas fa-chart-bar"></i> Current Stats</div>
+            </div>
+            <div class="card-body" style="display:flex; flex-direction:column; gap:0.75rem;">
+                <div style="display:flex; justify-content:space-between; font-size:0.85rem;">
+                    <span style="color:var(--text-muted);">Avg Rating</span>
+                    <span style="color:var(--accent); font-weight:600;">{{ restaurant.avg_rating }} ★</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; font-size:0.85rem;">
+                    <span style="color:var(--text-muted);">Total Reviews</span>
+                    <span style="font-weight:600;">{{ restaurant.total_reviews }}</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; font-size:0.85rem;">
+                    <span style="color:var(--text-muted);">Sentiment Score</span>
+                    <span style="color:{% if restaurant.sentiment_score > 0.1 %}var(--positive){% elif restaurant.sentiment_score < -0.1 %}var(--negative){% else %}var(--accent){% endif %}; font-weight:600;">{{ restaurant.sentiment_score|floatformat:3 }}</span>
+                </div>
+                <div>
+                    <div style="font-size:0.72rem; color:var(--text-muted); margin-bottom:0.3rem;">Sentiment Mix</div>
+                    <div style="display:flex; height:6px; border-radius:3px; overflow:hidden; gap:1px;">
+                        <div style="width:{{ restaurant.positive_pct|floatformat:0 }}%; background:var(--positive);"></div>
+                        <div style="width:{{ restaurant.neutral_pct|floatformat:0 }}%; background:var(--neutral);"></div>
+                        <div style="width:{{ restaurant.negative_pct|floatformat:0 }}%; background:var(--negative);"></div>
+                    </div>
+                </div>
+                <div style="margin-top:0.25rem;">
+                    <a href="/restaurant/{{ restaurant.pk }}/" target="_blank" class="btn btn-ghost btn-sm" style="width:100%; justify-content:center;">
+                        <i class="fas fa-eye"></i> View Public Page
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent reviews -->
+        {% if reviews %}
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title"><i class="fas fa-comments"></i> Recent Reviews</div>
+            </div>
+            <div style="padding:0.75rem;">
+                {% for rev in reviews %}
+                <div style="padding:0.65rem; border-bottom:1px solid var(--border); {% if forloop.last %}border-bottom:none;{% endif %}">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:0.25rem;">
+                        <span style="font-size:0.8rem; font-weight:600;">{{ rev.reviewer_name }}</span>
+                        <span class="badge badge-{{ rev.sentiment }}" style="font-size:0.6rem;">{{ rev.sentiment }}</span>
+                    </div>
+                    <div style="font-size:0.75rem; color:var(--text-muted); line-height:1.5;">{{ rev.text|truncatechars:80 }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        {% endif %}
+    </div>
+</div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updateChar(textareaId, countId) {
+    const el = document.getElementById(textareaId);
+    document.getElementById(countId).textContent = el.value.length;
+}
+// Init on load
+document.addEventListener('DOMContentLoaded', () => {
+    const desc = document.getElementById('descText');
+    if (desc) updateChar('descText','descCount');
+});
+</script>
+{% endblock %}

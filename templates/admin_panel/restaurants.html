@@ -1,0 +1,113 @@
+{% extends 'admin_panel/base.html' %}
+{% block title %}Restaurants — TasteSense Admin{% endblock %}
+{% block topbar_title %}<i class="fas fa-store" style="color:var(--accent)"></i> Restaurants{% endblock %}
+{% block nav_restaurants %}active{% endblock %}
+
+{% block content %}
+<div class="search-bar">
+  <form method="get" style="display:contents;">
+    <div class="search-input-wrap">
+      <i class="fas fa-search"></i>
+      <input type="text" name="q" value="{{ q }}" class="form-input search-input" placeholder="Search restaurants…">
+    </div>
+    <select name="cuisine" class="filter-select" onchange="this.form.submit()">
+      <option value="">All cuisines</option>
+      {% for key,label in cuisines %}<option value="{{ key }}" {% if cuisine == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <select name="status" class="filter-select" onchange="this.form.submit()">
+      <option value="">All status</option>
+      <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
+      <option value="featured" {% if status == 'featured' %}selected{% endif %}>Featured</option>
+      <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Inactive</option>
+    </select>
+    <button type="submit" class="topbar-btn primary"><i class="fas fa-search"></i> Search</button>
+    {% if q or cuisine or status %}<a href="/admin-panel/restaurants/" class="topbar-btn"><i class="fas fa-times"></i> Clear</a>{% endif %}
+  </form>
+  <a href="/admin-panel/restaurants/add/" class="topbar-btn primary" style="margin-left:auto;">
+    <i class="fas fa-plus"></i> Add Restaurant
+  </a>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title"><i class="fas fa-list"></i> {{ total }} restaurant{{ total|pluralize }}</div>
+  </div>
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Restaurant</th>
+          <th>Cuisine</th>
+          <th>Status</th>
+          <th>Rating</th>
+          <th>Sentiment</th>
+          <th>Reviews</th>
+          <th>Delivery</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in restaurants %}
+        <tr>
+          <td>
+            <div style="font-weight:600;font-size:0.85rem;">
+              <a href="/admin-panel/restaurants/{{ r.pk }}/edit/">{{ r.name }}</a>
+            </div>
+            <div style="font-size:0.72rem;color:var(--muted);margin-top:1px;">
+              <i class="fas fa-map-marker-alt" style="font-size:0.65rem;"></i> {{ r.location }}
+            </div>
+          </td>
+          <td style="font-size:0.8rem;color:var(--muted);">{{ r.get_cuisine_display }}</td>
+          <td>
+            {% if r.status == 'featured' %}
+              <span class="badge badge-featured"><i class="fas fa-crown"></i> Featured</span>
+            {% elif r.status == 'active' %}
+              <span class="badge badge-active"><i class="fas fa-circle" style="font-size:0.5rem;"></i> Active</span>
+            {% else %}
+              <span class="badge badge-inactive">Inactive</span>
+            {% endif %}
+          </td>
+          <td>
+            <span style="color:var(--accent);font-weight:600;">{{ r.avg_rating }}</span>
+            <span class="stars" style="font-size:0.65rem;">★</span>
+          </td>
+          <td>
+            <span style="color:{% if r.sentiment_score > 0.3 %}var(--positive){% elif r.sentiment_score < 0 %}var(--negative){% else %}var(--accent){% endif %};font-weight:600;font-size:0.82rem;">
+              {{ r.sentiment_score|floatformat:3 }}
+            </span>
+            <div class="sent-bar" style="margin-top:3px;">
+              <div style="width:{{ r.positive_pct|floatformat:0 }}%;background:var(--positive);height:4px;border-radius:2px;"></div>
+              <div style="width:{{ r.neutral_pct|floatformat:0 }}%;background:var(--neutral);height:4px;border-radius:2px;"></div>
+              <div style="width:{{ r.negative_pct|floatformat:0 }}%;background:var(--negative);height:4px;border-radius:2px;"></div>
+            </div>
+          </td>
+          <td style="font-size:0.82rem;color:var(--muted);">{{ r.total_reviews }}</td>
+          <td>
+            <div class="delivery-links">
+              {% if r.swiggy_url %}<a href="{{ r.swiggy_url }}" target="_blank" class="delivery-link dl-swiggy"><i class="fas fa-motorcycle"></i> Swiggy</a>{% endif %}
+              {% if r.zomato_url %}<a href="{{ r.zomato_url }}" target="_blank" class="delivery-link dl-zomato"><i class="fas fa-utensils"></i> Zomato</a>{% endif %}
+              {% if r.uber_eats_url %}<a href="{{ r.uber_eats_url }}" target="_blank" class="delivery-link dl-uber"><i class="fas fa-car"></i> Uber</a>{% endif %}
+              {% if not r.swiggy_url and not r.zomato_url and not r.uber_eats_url %}
+              <span style="font-size:0.7rem;color:var(--dim);">None set</span>
+              {% endif %}
+            </div>
+          </td>
+          <td>
+            <div style="display:flex;gap:0.35rem;align-items:center;">
+              <a href="/admin-panel/restaurants/{{ r.pk }}/edit/" class="action-btn edit"><i class="fas fa-pen"></i> Edit</a>
+              <a href="/restaurant/{{ r.pk }}/" target="_blank" class="action-btn view"><i class="fas fa-eye"></i></a>
+              <a href="/admin-panel/restaurants/{{ r.pk }}/delete/" class="action-btn delete"><i class="fas fa-trash"></i></a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" style="text-align:center;padding:2.5rem;color:var(--muted);">
+          <i class="fas fa-search" style="display:block;font-size:2rem;margin-bottom:0.75rem;color:var(--dim);"></i>
+          No restaurants found. <a href="/admin-panel/restaurants/add/" style="color:var(--accent);">Add one?</a>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

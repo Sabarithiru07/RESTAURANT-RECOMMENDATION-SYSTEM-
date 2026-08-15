@@ -1,0 +1,33 @@
+/* =========================================
+   TasteSense — Global Extras
+   ========================================= */
+
+/* Cuisine color classes used by index + detail */
+.cuisine-italian     { background: rgba(220,53,69,0.12);  color: #f87171; }
+.cuisine-chinese     { background: rgba(255,193,7,0.12);  color: #fcd34d; }
+.cuisine-indian      { background: rgba(253,126,20,0.12); color: #fb923c; }
+.cuisine-mexican     { background: rgba(40,167,69,0.12);  color: #4ade80; }
+.cuisine-japanese    { background: rgba(220,53,69,0.08);  color: #f9a8d4; }
+.cuisine-american    { background: rgba(13,110,253,0.12); color: #93c5fd; }
+.cuisine-thai        { background: rgba(102,16,242,0.12); color: #c4b5fd; }
+.cuisine-mediterranean { background: rgba(23,162,184,0.12); color: #67e8f9; }
+.cuisine-french      { background: rgba(111,66,193,0.12); color: #d8b4fe; }
+.cuisine-korean      { background: rgba(253,126,20,0.08); color: #fda4af; }
+
+/* Sentiment bar segments */
+.bar-positive { background: #4ade80; border-radius: 3px; }
+.bar-negative { background: #f87171; border-radius: 3px; }
+.bar-neutral  { background: #a78bfa; border-radius: 3px; }
+
+/* Smooth page transitions */
+main { animation: pageFade 0.35s ease; }
+@keyframes pageFade { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+/* Active nav link highlight */
+nav a.active { color: var(--text) !important; }
+
+/* Print styles */
+@media print {
+  nav, footer, .btn, form { display: none !important; }
+  body { background: white; color: black; }
+}

@@ -1,0 +1,744 @@
+{% extends 'recommendations/base.html' %}
+{% block title %}TasteSense — Discover Great Restaurants{% endblock %}
+
+{% block extra_css %}
+<style>
+/* HERO */
+.hero {
+    min-height: 85vh;
+    display: flex; align-items: center;
+    position: relative; overflow: hidden;
+    padding: 4rem 1.5rem;
+}
+
+.hero-bg {
+    position: absolute; inset: 0;
+    background:
+        radial-gradient(ellipse 80% 60% at 60% 40%, rgba(245,166,35,0.06) 0%, transparent 70%),
+        radial-gradient(ellipse 50% 50% at 20% 70%, rgba(232,83,63,0.05) 0%, transparent 60%);
+}
+
+.hero-grid {
+    position: absolute; inset: 0;
+    background-image:
+        linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+    background-size: 50px 50px;
+    mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 0%, transparent 100%);
+}
+
+.hero-content { position: relative; max-width: 680px; }
+
+.hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    background: rgba(245,166,35,0.1); border: 1px solid rgba(245,166,35,0.2);
+    color: var(--accent); padding: 0.35rem 0.9rem; border-radius: 20px;
+    font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
+    margin-bottom: 1.5rem;
+    animation: fadeUp 0.6s ease both;
+}
+
+.hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.8rem, 6vw, 5rem);
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    margin-bottom: 1.25rem;
+    animation: fadeUp 0.6s 0.1s ease both;
+}
+
+.hero h1 em { font-style: italic; color: var(--accent); }
+
+.hero p {
+    font-size: 1.1rem; color: var(--text-muted); max-width: 500px;
+    margin-bottom: 2rem; line-height: 1.7;
+    animation: fadeUp 0.6s 0.2s ease both;
+}
+
+.hero-stats {
+    display: flex; gap: 2rem; margin-bottom: 2.5rem;
+    animation: fadeUp 0.6s 0.3s ease both;
+}
+
+.stat-item .stat-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem; font-weight: 700; color: var(--text);
+    line-height: 1;
+}
+.stat-item .stat-label { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem; }
+
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* FILTER PANEL */
+.filter-section {
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 2rem 1.5rem;
+}
+
+.filter-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2rem;
+}
+
+.filter-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem; font-weight: 700;
+    margin-bottom: 1.5rem;
+    display: flex; align-items: center; gap: 0.6rem;
+    color: var(--text);
+}
+.filter-title i { color: var(--accent); }
+
+.filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; }
+
+.filter-group label {
+    display: block; font-size: 0.75rem; font-weight: 600;
+    color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em;
+    margin-bottom: 0.6rem;
+}
+
+.cuisine-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+.chip {
+    padding: 0.35rem 0.75rem;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 20px; font-size: 0.78rem; cursor: pointer;
+    transition: all 0.2s; color: var(--text-muted); user-select: none;
+}
+.chip:hover { border-color: rgba(245,166,35,0.4); color: var(--text); }
+.chip.active { background: rgba(245,166,35,0.12); border-color: var(--accent); color: var(--accent); }
+
+.range-wrap { display: flex; align-items: center; gap: 0.5rem; }
+.range-wrap input[type=range] {
+    flex: 1; accent-color: var(--accent); cursor: pointer;
+    height: 4px;
+}
+.range-val {
+    font-size: 0.85rem; font-weight: 600; color: var(--accent);
+    min-width: 30px; text-align: right;
+}
+
+.price-chips { display: flex; gap: 0.4rem; }
+.price-chip {
+    padding: 0.35rem 0.7rem;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 0.8rem; cursor: pointer;
+    transition: all 0.2s; color: var(--text-muted);
+    font-family: monospace;
+}
+.price-chip:hover, .price-chip.active {
+    background: rgba(245,166,35,0.1); border-color: var(--accent); color: var(--accent);
+}
+
+.filter-actions {
+    display: flex; align-items: center; gap: 1rem;
+    margin-top: 1.5rem; padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+}
+
+/* RESULTS */
+.results-section { padding: 3rem 1.5rem; }
+
+.results-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 2rem;
+}
+
+.results-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem; font-weight: 700;
+}
+
+.results-meta { font-size: 0.85rem; color: var(--text-muted); }
+
+.restaurant-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 1.5rem;
+}
+
+/* RESTAURANT CARD */
+.restaurant-card { cursor: pointer; }
+
+.card-header {
+    padding: 1.5rem 1.5rem 0;
+    display: flex; justify-content: space-between; align-items: flex-start;
+}
+
+.cuisine-icon {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem;
+}
+
+.card-body { padding: 1rem 1.5rem; }
+
+.card-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.15rem; font-weight: 700;
+    margin-bottom: 0.25rem;
+    color: var(--text);
+}
+
+.card-meta {
+    display: flex; align-items: center; gap: 0.75rem;
+    font-size: 0.78rem; color: var(--text-muted);
+    margin-bottom: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.card-meta span { display: flex; align-items: center; gap: 0.3rem; }
+
+.card-description {
+    font-size: 0.85rem; color: var(--text-muted);
+    line-height: 1.6; margin-bottom: 1rem;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+.card-sentiment {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.sentiment-row {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 0.5rem; font-size: 0.75rem;
+}
+
+.sentiment-labels {
+    display: flex; gap: 0.75rem;
+    font-size: 0.7rem; margin-top: 0.4rem;
+}
+
+.sentiment-label { display: flex; align-items: center; gap: 0.25rem; color: var(--text-muted); }
+.dot { width: 6px; height: 6px; border-radius: 50%; }
+
+.card-footer {
+    padding: 0.75rem 1.5rem;
+    border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+}
+
+.card-tags { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+
+.view-btn {
+    background: none; border: none; cursor: pointer;
+    color: var(--accent); font-size: 0.8rem; font-weight: 500;
+    font-family: 'DM Sans', sans-serif;
+    display: flex; align-items: center; gap: 0.3rem;
+    transition: gap 0.2s;
+}
+.view-btn:hover { gap: 0.5rem; }
+
+/* ═══ CTA SECTION ═══ */
+.cta-section {
+    padding: 0.85rem 1.25rem;
+    border-top: 1px solid var(--border);
+    background: rgba(0,0,0,0.15);
+}
+.cta-primary {
+    display: flex; gap: 0.5rem; margin-bottom: 0.5rem;
+}
+.cta-call-btn {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    padding: 0.5rem 0.9rem; border-radius: 8px;
+    background: var(--accent); color: #0a0a0b;
+    font-family: 'DM Sans', sans-serif; font-size: 0.78rem; font-weight: 700;
+    text-decoration: none; transition: all 0.18s; white-space: nowrap;
+    flex-shrink: 0;
+}
+.cta-call-btn:hover { background: #e8953d; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(245,166,35,0.35); }
+.cta-call-btn i { font-size: 0.8rem; }
+
+.cta-order-btn {
+    display: inline-flex; align-items: center; gap: 0.45rem;
+    padding: 0.5rem 0.9rem; border-radius: 8px;
+    font-family: 'DM Sans', sans-serif; font-size: 0.78rem; font-weight: 600;
+    text-decoration: none; transition: all 0.18s; flex: 1; justify-content: center;
+}
+.cta-order-btn.swiggy { background: rgba(252,128,25,0.12); color: #fc8019; border: 1px solid rgba(252,128,25,0.25); }
+.cta-order-btn.swiggy:hover { background: rgba(252,128,25,0.22); transform: translateY(-1px); }
+.cta-order-btn.zomato { background: rgba(226,68,54,0.12); color: #e24436; border: 1px solid rgba(226,68,54,0.25); }
+.cta-order-btn.zomato:hover { background: rgba(226,68,54,0.22); transform: translateY(-1px); }
+.cta-order-btn.uber { background: rgba(6,211,40,0.12); color: #06d328; border: 1px solid rgba(6,211,40,0.25); }
+.cta-order-btn.uber:hover { background: rgba(6,211,40,0.22); transform: translateY(-1px); }
+
+.cta-secondary {
+    display: flex; gap: 0.4rem; flex-wrap: wrap;
+}
+.cta-chip {
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    padding: 0.3rem 0.65rem; border-radius: 20px;
+    font-size: 0.7rem; font-weight: 500; text-decoration: none;
+    transition: all 0.15s; border: 1px solid var(--border);
+    background: var(--surface2); color: var(--text-muted);
+}
+.cta-chip:hover { color: var(--text); border-color: rgba(255,255,255,0.15); }
+.cta-chip.zomato-chip { color: #e24436; border-color: rgba(226,68,54,0.2); background: rgba(226,68,54,0.06); }
+.cta-chip.zomato-chip:hover { background: rgba(226,68,54,0.12); }
+.cta-chip.uber-chip { color: #06d328; border-color: rgba(6,211,40,0.2); background: rgba(6,211,40,0.06); }
+.cta-chip.uber-chip:hover { background: rgba(6,211,40,0.12); }
+.cta-chip.maps-chip { color: #60a5fa; border-color: rgba(96,165,250,0.2); background: rgba(96,165,250,0.06); }
+.cta-chip.maps-chip:hover { background: rgba(96,165,250,0.12); }
+/* ═══════════════════ */
+
+/* LOADING STATE */
+.loading-state {
+    grid-column: 1/-1;
+    display: flex; flex-direction: column; align-items: center;
+    gap: 1rem; padding: 4rem;
+    color: var(--text-muted);
+}
+
+/* EMPTY STATE */
+.empty-state {
+    grid-column: 1/-1;
+    text-align: center; padding: 4rem;
+    color: var(--text-muted);
+}
+.empty-state i { font-size: 3rem; margin-bottom: 1rem; color: var(--text-dim); }
+.empty-state h3 { font-family: 'Playfair Display', serif; font-size: 1.3rem; color: var(--text); margin-bottom: 0.5rem; }
+
+/* CUISINE COLORS */
+.cuisine-italian { background: rgba(220,53,69,0.12); color: #f87171; }
+.cuisine-chinese { background: rgba(255,193,7,0.12); color: #fcd34d; }
+.cuisine-indian { background: rgba(253,126,20,0.12); color: #fb923c; }
+.cuisine-mexican { background: rgba(40,167,69,0.12); color: #4ade80; }
+.cuisine-japanese { background: rgba(220,53,69,0.08); color: #f9a8d4; }
+.cuisine-american { background: rgba(13,110,253,0.12); color: #93c5fd; }
+.cuisine-thai { background: rgba(102,16,242,0.12); color: #c4b5fd; }
+.cuisine-mediterranean { background: rgba(23,162,184,0.12); color: #67e8f9; }
+.cuisine-french { background: rgba(111,66,193,0.12); color: #d8b4fe; }
+.cuisine-korean { background: rgba(253,126,20,0.08); color: #fda4af; }
+
+/* LIVE SENTIMENT DEMO */
+.sentiment-demo {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2rem;
+    margin-top: 2rem;
+}
+
+.demo-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem; margin-bottom: 1rem;
+    display: flex; align-items: center; gap: 0.5rem;
+}
+
+.demo-textarea {
+    width: 100%;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 0.85rem 1rem;
+    color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.9rem;
+    resize: vertical; min-height: 80px;
+    transition: border-color 0.2s;
+}
+.demo-textarea:focus { outline: none; border-color: rgba(245,166,35,0.4); }
+
+.demo-result {
+    margin-top: 1rem;
+    padding: 1rem;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; font-size: 0.85rem;
+    display: none;
+}
+.demo-result.visible { display: block; }
+
+.polarity-meter {
+    position: relative; height: 8px;
+    background: linear-gradient(to right, var(--negative), var(--neutral), var(--positive));
+    border-radius: 4px; margin: 0.75rem 0;
+}
+.polarity-needle {
+    position: absolute; top: 50%; transform: translate(-50%, -50%);
+    width: 14px; height: 14px;
+    background: white; border-radius: 50%;
+    box-shadow: 0 0 0 3px var(--bg2);
+    transition: left 0.4s cubic-bezier(.34,1.56,.64,1);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- HERO -->
+<section class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-grid"></div>
+    <div class="container">
+        <div class="hero-content">
+            <div class="hero-eyebrow">
+                <i class="fas fa-brain"></i> NLP-Powered Sentiment Analysis
+            </div>
+            <h1>Discover <em>Great</em><br>Restaurants</h1>
+            <p>Our AI analyzes thousands of reviews using sentiment analysis and content-based filtering to surface the restaurants that truly deserve your time.</p>
+
+            <div class="hero-stats">
+                <div class="stat-item">
+                    <div class="stat-num">{{ total_restaurants }}</div>
+                    <div class="stat-label">Restaurants</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-num">{{ total_reviews }}</div>
+                    <div class="stat-label">Reviews Analyzed</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-num">3</div>
+                    <div class="stat-label">Sentiment Classes</div>
+                </div>
+            </div>
+
+            <a href="#explore" class="btn btn-primary">
+                <i class="fas fa-search"></i> Explore Restaurants
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- FILTERS -->
+<section class="filter-section" id="explore">
+    <div class="container">
+        <div class="filter-panel">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+                <div class="filter-title">
+                    <i class="fas fa-sliders-h"></i> Personalize Your Recommendations
+                </div>
+            </div>
+
+            <div class="filter-grid">
+                <!-- Cuisine -->
+                <div class="filter-group" style="grid-column: 1/-1;">
+                    <label><i class="fas fa-utensils"></i> Cuisine Preferences</label>
+                    <div class="cuisine-chips" id="cuisineChips">
+                        {% for key, name in cuisines %}
+                        <div class="chip" data-cuisine="{{ key }}" onclick="toggleCuisine(this)">
+                            {{ name }}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Price -->
+                <div class="filter-group">
+                    <label><i class="fas fa-tag"></i> Price Range</label>
+                    <div class="price-chips">
+                        <div class="price-chip active" data-min="1" data-max="1" onclick="setPrice(this)">$</div>
+                        <div class="price-chip active" data-min="2" data-max="2" onclick="setPrice(this)">$$</div>
+                        <div class="price-chip active" data-min="3" data-max="3" onclick="setPrice(this)">$$$</div>
+                        <div class="price-chip active" data-min="4" data-max="4" onclick="setPrice(this)">$$$$</div>
+                    </div>
+                </div>
+
+                <!-- Min Rating -->
+                <div class="filter-group">
+                    <label><i class="fas fa-star"></i> Minimum Rating</label>
+                    <div class="range-wrap">
+                        <input type="range" id="minRating" min="0" max="5" step="0.5" value="0"
+                            oninput="document.getElementById('ratingVal').textContent = this.value == 0 ? 'Any' : this.value + '★'">
+                        <span class="range-val" id="ratingVal">Any</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="filter-actions">
+                <button class="btn btn-primary" onclick="loadRecommendations()">
+                    <i class="fas fa-magic"></i> Get Recommendations
+                </button>
+                <button class="btn btn-ghost" onclick="resetFilters()">
+                    <i class="fas fa-undo"></i> Reset
+                </button>
+                <span id="filterStatus" style="font-size:0.8rem; color:var(--text-muted);"></span>
+            </div>
+        </div>
+
+        <!-- LIVE DEMO -->
+        <div class="sentiment-demo">
+            <div class="demo-title">
+                <i class="fas fa-flask" style="color:var(--accent)"></i>
+                Live Sentiment Analyzer
+                <span style="font-size:0.75rem; color:var(--text-muted); font-family:'DM Sans',sans-serif; font-weight:400; margin-left:0.5rem;">— type a review to see NLP in action</span>
+            </div>
+            <textarea class="demo-textarea" id="demoText" placeholder="Type a restaurant review... e.g. 'The pasta was absolutely incredible, best I've ever had!'" oninput="debouncedAnalyze()"></textarea>
+            <div class="demo-result" id="demoResult">
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.5rem;">
+                    <span id="demoSentimentBadge"></span>
+                    <span style="font-size:0.75rem; color:var(--text-muted);">Polarity Score: <strong id="demoScore" style="color:var(--text)"></strong></span>
+                </div>
+                <div class="polarity-meter">
+                    <div class="polarity-needle" id="demoNeedle"></div>
+                </div>
+                <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--text-dim);">
+                    <span>Negative</span><span>Neutral</span><span>Positive</span>
+                </div>
+                <div style="margin-top:0.75rem;">
+                    <span style="font-size:0.7rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">Keywords: </span>
+                    <span id="demoKeywords"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- RESULTS -->
+<section class="results-section">
+    <div class="container">
+        <div class="results-header">
+            <div class="results-title" id="resultsTitle">
+                <i class="fas fa-fire" style="color:var(--accent); font-size:1.1rem;"></i> Top Picks
+            </div>
+            <div class="results-meta" id="resultsMeta"></div>
+        </div>
+        <div class="restaurant-grid" id="restaurantGrid">
+            <div class="loading-state">
+                <div class="spinner"></div>
+                <span>Loading recommendations...</span>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const CUISINE_ICONS = {
+    italian: '🍕', chinese: '🥢', indian: '🍛', mexican: '🌮',
+    japanese: '🍣', american: '🍔', thai: '🍜', mediterranean: '🫒',
+    french: '🥐', korean: '🍖'
+};
+
+let selectedCuisines = [];
+let selectedPrices = [1, 2, 3, 4];
+let debounceTimer;
+
+function toggleCuisine(el) {
+    el.classList.toggle('active');
+    const c = el.dataset.cuisine;
+    if (el.classList.contains('active')) {
+        if (!selectedCuisines.includes(c)) selectedCuisines.push(c);
+    } else {
+        selectedCuisines = selectedCuisines.filter(x => x !== c);
+    }
+}
+
+function setPrice(el) {
+    el.classList.toggle('active');
+    const val = parseInt(el.dataset.min);
+    if (el.classList.contains('active')) {
+        if (!selectedPrices.includes(val)) selectedPrices.push(val);
+    } else {
+        selectedPrices = selectedPrices.filter(x => x !== val);
+    }
+}
+
+function resetFilters() {
+    selectedCuisines = [];
+    selectedPrices = [1, 2, 3, 4];
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    document.querySelectorAll('.price-chip').forEach(c => c.classList.add('active'));
+    document.getElementById('minRating').value = 0;
+    document.getElementById('ratingVal').textContent = 'Any';
+    loadRecommendations();
+}
+
+async function loadRecommendations() {
+    const grid = document.getElementById('restaurantGrid');
+    const statusEl = document.getElementById('filterStatus');
+    grid.innerHTML = '<div class="loading-state"><div class="spinner"></div><span>Analyzing sentiments...</span></div>';
+    statusEl.textContent = 'Fetching...';
+
+    const params = new URLSearchParams();
+    selectedCuisines.forEach(c => params.append('cuisines', c));
+
+    const minPrice = selectedPrices.length ? Math.min(...selectedPrices) : 1;
+    const maxPrice = selectedPrices.length ? Math.max(...selectedPrices) : 4;
+    params.set('price_min', minPrice);
+    params.set('price_max', maxPrice);
+    params.set('min_rating', document.getElementById('minRating').value);
+
+    try {
+        const res = await fetch('/recommendations/?' + params.toString());
+        const data = await res.json();
+        renderRestaurants(data.restaurants);
+        document.getElementById('resultsTitle').innerHTML =
+            '<i class="fas fa-fire" style="color:var(--accent)"></i> ' +
+            (selectedCuisines.length ? 'Filtered Results' : 'Top Picks');
+        document.getElementById('resultsMeta').textContent = `${data.count} restaurant${data.count !== 1 ? 's' : ''} found`;
+        statusEl.textContent = '';
+    } catch(e) {
+        grid.innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><h3>Something went wrong</h3><p>Please try again.</p></div>';
+        statusEl.textContent = '';
+    }
+}
+
+function buildDeliveryBtns(r) {
+    const hasPlatform = r.swiggy_url || r.zomato_url || r.uber_eats_url;
+    const hasCall = r.phone;
+    if (!hasPlatform && !hasCall) return '';
+
+    let html = '<div class="cta-section">';
+
+    // Primary row: Call + one top delivery
+    html += '<div class="cta-primary">';
+    if (hasCall) {
+        html += `<a href="tel:${r.phone}" class="cta-call-btn" onclick="event.stopPropagation()" title="${r.phone}">
+            <i class="fas fa-phone-alt"></i> <span>Call</span>
+        </a>`;
+    }
+    if (r.swiggy_url) {
+        html += `<a href="${r.swiggy_url}" target="_blank" rel="noopener" class="cta-order-btn swiggy" onclick="event.stopPropagation()">
+            <i class="fas fa-motorcycle"></i> <span>Order on Swiggy</span>
+        </a>`;
+    } else if (r.zomato_url) {
+        html += `<a href="${r.zomato_url}" target="_blank" rel="noopener" class="cta-order-btn zomato" onclick="event.stopPropagation()">
+            <i class="fas fa-utensils"></i> <span>Order on Zomato</span>
+        </a>`;
+    } else if (r.uber_eats_url) {
+        html += `<a href="${r.uber_eats_url}" target="_blank" rel="noopener" class="cta-order-btn uber" onclick="event.stopPropagation()">
+            <i class="fas fa-car"></i> <span>Uber Eats</span>
+        </a>`;
+    }
+    html += '</div>';
+
+    // Secondary row: extra platforms + maps
+    const extra = [];
+    if (r.swiggy_url && r.zomato_url) {
+        extra.push(`<a href="${r.zomato_url}" target="_blank" rel="noopener" class="cta-chip zomato-chip" onclick="event.stopPropagation()"><i class="fas fa-utensils"></i> Zomato</a>`);
+    }
+    if ((r.swiggy_url || r.zomato_url) && r.uber_eats_url) {
+        extra.push(`<a href="${r.uber_eats_url}" target="_blank" rel="noopener" class="cta-chip uber-chip" onclick="event.stopPropagation()"><i class="fas fa-car"></i> Uber Eats</a>`);
+    }
+    const mapsUrl = r.google_maps_url || `https://maps.google.com/?q=${encodeURIComponent(r.name + ' ' + r.location)}`;
+    extra.push(`<a href="${mapsUrl}" target="_blank" rel="noopener" class="cta-chip maps-chip" onclick="event.stopPropagation()"><i class="fas fa-map-marker-alt"></i> Directions</a>`);
+
+    if (extra.length) {
+        html += `<div class="cta-secondary">${extra.join('')}</div>`;
+    }
+
+    html += '</div>';
+    return html;
+}
+
+function renderRestaurants(restaurants) {
+    const grid = document.getElementById('restaurantGrid');
+    if (!restaurants.length) {
+        grid.innerHTML = '<div class="empty-state"><i class="fas fa-search"></i><h3>No restaurants found</h3><p>Try adjusting your filters for more results.</p></div>';
+        return;
+    }
+
+    grid.innerHTML = restaurants.map((r, i) => {
+        const icon = CUISINE_ICONS[r.cuisine_key] || '🍽️';
+        const sentimentClass = r.sentiment_score > 0.1 ? 'positive' : r.sentiment_score < -0.1 ? 'negative' : 'neutral';
+        const tags = r.tags.split(',').slice(0, 3).map(t => `<span class="tag">${t.trim()}</span>`).join('');
+        const posW = r.positive_pct || 0;
+        const negW = r.negative_pct || 0;
+        const neuW = r.neutral_pct || 0;
+        const ctaBtns = buildDeliveryBtns(r);
+        const hasImage = r.image_url && r.image_url.trim();
+        const imgHtml = hasImage
+            ? `<div class="card-img" style="background-image:url('${r.image_url}')">
+                 <div class="card-img-overlay">
+                   <div class="cuisine-icon cuisine-${r.cuisine_key}" style="width:36px;height:36px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font-size:1rem;">${icon}</div>
+                 </div>
+               </div>`
+            : `<div class="card-header">
+                 <div class="cuisine-icon cuisine-${r.cuisine_key}">${icon}</div>
+                 <div style="text-align:right;">
+                   <div class="stars">${renderStars(r.avg_rating)}</div>
+                   <div style="font-size:0.75rem;color:var(--text-muted);margin-top:2px;">${r.avg_rating.toFixed(1)} · ${r.total_reviews} reviews</div>
+                 </div>
+               </div>`;
+
+        return `
+        <div class="card restaurant-card" onclick="window.location='/restaurant/${r.id}/'"
+             style="animation: fadeUp 0.4s ${i * 0.06}s ease both; opacity: 0;">
+            ${imgHtml}
+            <div class="card-body">
+                ${hasImage ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;">
+                    <div class="stars">${renderStars(r.avg_rating)}</div>
+                    <div style="font-size:0.75rem;color:var(--text-muted);">${r.avg_rating.toFixed(1)} · ${r.total_reviews} reviews</div>
+                </div>` : ''}
+                <div class="card-name">${r.name}</div>
+                <div class="card-meta">
+                    <span><i class="fas fa-map-marker-alt"></i> ${r.location}</span>
+                    <span><i class="fas fa-tag"></i> ${r.price_range}</span>
+                    <span><i class="fas fa-utensils"></i> ${r.cuisine}</span>
+                </div>
+                <div class="card-description">${r.description}</div>
+                <div class="card-sentiment">
+                    <div class="sentiment-row">
+                        <span style="font-size:0.75rem;color:var(--text-muted);">
+                            <i class="fas fa-brain"></i> Sentiment
+                        </span>
+                        ${getSentimentBadge(sentimentClass)}
+                    </div>
+                    <div class="sentiment-bar">
+                        <div class="bar-positive" style="width:${posW}%"></div>
+                        <div class="bar-neutral" style="width:${neuW}%"></div>
+                        <div class="bar-negative" style="width:${negW}%"></div>
+                    </div>
+                    <div class="sentiment-labels">
+                        <span class="sentiment-label"><span class="dot" style="background:var(--positive)"></span>${posW.toFixed(0)}% pos</span>
+                        <span class="sentiment-label"><span class="dot" style="background:var(--neutral)"></span>${neuW.toFixed(0)}% neu</span>
+                        <span class="sentiment-label"><span class="dot" style="background:var(--negative)"></span>${negW.toFixed(0)}% neg</span>
+                    </div>
+                    ${r.summary ? `<div style="margin-top:0.5rem;font-size:0.76rem;color:var(--text-muted);border-top:1px solid var(--border);padding-top:0.5rem;font-style:italic;">"${r.summary.substring(0, 110)}..."</div>` : ''}
+                </div>
+            </div>
+            ${buildDeliveryBtns(r)}
+            <div class="card-footer">
+                <div class="card-tags">${tags}</div>
+                <button class="view-btn">Details <i class="fas fa-arrow-right"></i></button>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+// LIVE SENTIMENT DEMO
+function debouncedAnalyze() {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(analyzeDemo, 500);
+}
+
+async function analyzeDemo() {
+    const text = document.getElementById('demoText').value.trim();
+    const result = document.getElementById('demoResult');
+    if (!text) { result.classList.remove('visible'); return; }
+
+    try {
+        const res = await fetch('/analyze/', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({text})
+        });
+        const data = await res.json();
+
+        document.getElementById('demoSentimentBadge').innerHTML = getSentimentBadge(data.sentiment);
+        document.getElementById('demoScore').textContent = data.score.toFixed(3);
+
+        // Position needle (polarity -1 to 1 → 0% to 100%)
+        const pct = ((data.score + 1) / 2) * 100;
+        document.getElementById('demoNeedle').style.left = pct + '%';
+
+        const kw = data.keywords || [];
+        document.getElementById('demoKeywords').innerHTML = kw.map(k => `<span class="tag">${k}</span>`).join(' ');
+
+        result.classList.add('visible');
+    } catch(e) { console.error(e); }
+}
+
+// Load on page open
+window.addEventListener('DOMContentLoaded', () => loadRecommendations());
+</script>
+{% endblock %}

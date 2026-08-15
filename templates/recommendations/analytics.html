@@ -1,0 +1,508 @@
+{% extends 'recommendations/base.html' %}
+{% block title %}Analytics Dashboard — TasteSense{% endblock %}
+
+{% block extra_css %}
+<style>
+.analytics-hero {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 2.5rem 1.5rem 2rem;
+    position: relative; overflow: hidden;
+}
+.analytics-hero-bg {
+    position: absolute; inset: 0;
+    background:
+        radial-gradient(ellipse 50% 70% at 15% 50%, rgba(167,139,250,0.05) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 60% at 85% 30%, rgba(245,166,35,0.04) 0%, transparent 60%);
+}
+.analytics-hero-inner { position: relative; }
+
+.page-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 900;
+    letter-spacing: -0.02em; margin-bottom: 0.4rem;
+}
+.page-sub { color: var(--text-muted); font-size: 0.95rem; }
+
+/* KPI ROW */
+.kpi-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1rem;
+    padding: 2rem 1.5rem;
+}
+
+.kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.25rem 1.5rem;
+    transition: border-color 0.2s, transform 0.2s;
+}
+.kpi-card:hover { border-color: rgba(245,166,35,0.25); transform: translateY(-2px); }
+
+.kpi-icon {
+    width: 38px; height: 38px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem; margin-bottom: 0.85rem;
+}
+.kpi-icon.orange { background: rgba(245,166,35,0.12); color: var(--accent); }
+.kpi-icon.green  { background: rgba(74,222,128,0.12); color: var(--positive); }
+.kpi-icon.red    { background: rgba(248,113,113,0.12); color: var(--negative); }
+.kpi-icon.purple { background: rgba(167,139,250,0.12); color: var(--neutral); }
+.kpi-icon.blue   { background: rgba(147,197,253,0.12); color: #93c5fd; }
+
+.kpi-value {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem; font-weight: 900; line-height: 1; margin-bottom: 0.25rem;
+}
+.kpi-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+
+/* SECTION DIVIDER */
+.analytics-section {
+    padding: 0 1.5rem 2.5rem;
+}
+.analytics-section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem; font-weight: 700;
+    margin-bottom: 1.25rem;
+    display: flex; align-items: center; gap: 0.5rem;
+    padding-top: 0.5rem; border-top: 1px solid var(--border);
+}
+.analytics-section-title i { color: var(--accent); }
+
+/* OVERVIEW DONUT AREA */
+.overview-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;
+}
+@media (max-width: 768px) { .overview-grid { grid-template-columns: 1fr; } }
+
+.chart-panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 1.5rem;
+}
+.chart-panel-title {
+    font-size: 0.85rem; font-weight: 600; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.06em;
+    margin-bottom: 1.25rem;
+    display: flex; align-items: center; gap: 0.4rem;
+}
+
+/* DONUT CHART (CSS only) */
+.donut-wrap {
+    display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap;
+}
+.donut-svg { flex-shrink: 0; }
+.donut-legend { display: flex; flex-direction: column; gap: 0.6rem; }
+.legend-item { display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.legend-pct { font-weight: 700; }
+.legend-lbl { color: var(--text-muted); }
+
+/* HORIZONTAL BAR */
+.hbar-list { display: flex; flex-direction: column; gap: 0.85rem; }
+.hbar-item { }
+.hbar-meta { display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 0.3rem; }
+.hbar-name { color: var(--text); font-weight: 500; }
+.hbar-val { color: var(--text-muted); }
+.hbar-track { height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+.hbar-fill { height: 100%; border-radius: 3px; transition: width 0.8s ease; }
+
+/* CUISINE TABLE */
+.cuisine-table {
+    width: 100%; border-collapse: collapse;
+}
+.cuisine-table th {
+    font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--text-dim); padding: 0.5rem 0.75rem; text-align: left;
+    border-bottom: 1px solid var(--border);
+}
+.cuisine-table td {
+    padding: 0.75rem 0.75rem; font-size: 0.85rem;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    vertical-align: middle;
+}
+.cuisine-table tr:last-child td { border-bottom: none; }
+.cuisine-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+.mini-sentiment-bar {
+    display: flex; height: 4px; border-radius: 2px; overflow: hidden; gap: 1px; width: 80px;
+}
+
+/* RESTAURANT RANK CARDS */
+.rank-list { display: flex; flex-direction: column; gap: 0.6rem; }
+.rank-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 0.85rem 1rem;
+    display: flex; align-items: center; gap: 0.85rem;
+    transition: border-color 0.2s;
+    text-decoration: none; color: inherit;
+}
+.rank-item:hover { border-color: rgba(245,166,35,0.3); }
+.rank-num {
+    font-family: 'Playfair Display', serif; font-size: 1.1rem; font-weight: 700;
+    color: var(--text-dim); min-width: 22px; text-align: center;
+}
+.rank-num.top { color: var(--accent); }
+.rank-info { flex: 1; }
+.rank-name { font-weight: 600; font-size: 0.9rem; margin-bottom: 0.1rem; }
+.rank-sub { font-size: 0.75rem; color: var(--text-muted); }
+.rank-score {
+    font-family: 'Playfair Display', serif; font-size: 1.15rem; font-weight: 700;
+    text-align: right;
+}
+
+/* 3-COL RANKING GRID */
+.ranking-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem;
+}
+
+/* ALERT CARD */
+.alert-card {
+    background: rgba(248,113,113,0.06);
+    border: 1px solid rgba(248,113,113,0.2);
+    border-radius: 12px; padding: 1rem 1.25rem;
+    margin-bottom: 0.6rem;
+    display: flex; align-items: center; gap: 1rem;
+}
+.alert-card .rank-info .rank-name { color: var(--negative); }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="analytics-hero">
+    <div class="analytics-hero-bg"></div>
+    <div class="container analytics-hero-inner">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem;">
+            <div>
+                <div style="display:inline-flex; align-items:center; gap:0.5rem; background:rgba(167,139,250,0.1); border:1px solid rgba(167,139,250,0.2); color:var(--neutral); padding:0.3rem 0.85rem; border-radius:20px; font-size:0.72rem; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:0.85rem;">
+                    <i class="fas fa-chart-line"></i> Sentiment Intelligence
+                </div>
+                <h1 class="page-title">Analytics Dashboard</h1>
+                <p class="page-sub">Aggregated NLP insights across all restaurants and reviews</p>
+            </div>
+            <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
+                <a href="/compare/" class="btn btn-ghost" style="font-size:0.8rem;">
+                    <i class="fas fa-balance-scale"></i> Compare
+                </a>
+                <a href="/" class="btn btn-primary" style="font-size:0.8rem;">
+                    <i class="fas fa-compass"></i> Discover
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- KPI ROW -->
+<div class="container">
+    <div class="kpi-row">
+        <div class="kpi-card">
+            <div class="kpi-icon orange"><i class="fas fa-store"></i></div>
+            <div class="kpi-value">{{ total_restaurants }}</div>
+            <div class="kpi-label">Restaurants</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-icon blue"><i class="fas fa-comments"></i></div>
+            <div class="kpi-value">{{ total_reviews }}</div>
+            <div class="kpi-label">Reviews Analyzed</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-icon green"><i class="fas fa-smile"></i></div>
+            <div class="kpi-value">{{ overall_positive_pct }}%</div>
+            <div class="kpi-label">Positive Sentiment</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-icon red"><i class="fas fa-frown"></i></div>
+            <div class="kpi-value">{{ overall_negative_pct }}%</div>
+            <div class="kpi-label">Negative Sentiment</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-icon orange"><i class="fas fa-star"></i></div>
+            <div class="kpi-value">{{ avg_rating_all }}</div>
+            <div class="kpi-label">Avg Star Rating</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-icon purple"><i class="fas fa-brain"></i></div>
+            <div class="kpi-value">{{ avg_sentiment_all|floatformat:3 }}</div>
+            <div class="kpi-label">Avg Sentiment Score</div>
+        </div>
+    </div>
+
+    <!-- OVERVIEW CHARTS -->
+    <div class="analytics-section">
+        <div class="analytics-section-title">
+            <i class="fas fa-chart-pie"></i> Sentiment Overview
+        </div>
+        <div class="overview-grid">
+
+            <!-- Donut -->
+            <div class="chart-panel">
+                <div class="chart-panel-title"><i class="fas fa-circle-notch"></i> Overall Sentiment Distribution</div>
+                <div class="donut-wrap">
+                    <!-- SVG Donut built with JS below -->
+                    <svg id="donutChart" class="donut-svg" width="130" height="130" viewBox="0 0 130 130"></svg>
+                    <div class="donut-legend">
+                        <div class="legend-item">
+                            <div class="legend-dot" style="background:var(--positive)"></div>
+                            <span class="legend-pct" style="color:var(--positive)">{{ overall_positive_pct }}%</span>
+                            <span class="legend-lbl">Positive</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-dot" style="background:var(--neutral)"></div>
+                            <span class="legend-pct" style="color:var(--neutral)">{{ overall_neutral_pct }}%</span>
+                            <span class="legend-lbl">Neutral</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-dot" style="background:var(--negative)"></div>
+                            <span class="legend-pct" style="color:var(--negative)">{{ overall_negative_pct }}%</span>
+                            <span class="legend-lbl">Negative</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sentiment score bars -->
+            <div class="chart-panel">
+                <div class="chart-panel-title"><i class="fas fa-sort-amount-down"></i> Sentiment Score by Restaurant</div>
+                <div class="hbar-list" id="sentimentBars">
+                    {% for r in top_sentiment %}
+                    <div class="hbar-item">
+                        <div class="hbar-meta">
+                            <span class="hbar-name">{{ r.name }}</span>
+                            <span class="hbar-val">{{ r.sentiment_score|floatformat:3 }}</span>
+                        </div>
+                        <div class="hbar-track">
+                            <div class="hbar-fill"
+                                 style="width:{{ r.sentiment_score|floatformat:0 }}%;
+                                        background: {% if r.sentiment_score > 0.5 %}var(--positive){% elif r.sentiment_score > 0 %}var(--accent){% else %}var(--negative){% endif %}">
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CUISINE BREAKDOWN TABLE -->
+    <div class="analytics-section">
+        <div class="analytics-section-title">
+            <i class="fas fa-utensils"></i> Performance by Cuisine
+        </div>
+        <div class="chart-panel" style="overflow-x:auto;">
+            <table class="cuisine-table">
+                <thead>
+                    <tr>
+                        <th>Cuisine</th>
+                        <th>Restaurants</th>
+                        <th>Reviews</th>
+                        <th>Avg Rating</th>
+                        <th>Avg Sentiment</th>
+                        <th>Sentiment Mix</th>
+                        <th>Positive</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for name, stats in cuisine_stats.items %}
+                    <tr>
+                        <td><strong>{{ name }}</strong></td>
+                        <td style="color:var(--text-muted)">{{ stats.count }}</td>
+                        <td style="color:var(--text-muted)">{{ stats.review_count }}</td>
+                        <td>
+                            <span style="color:var(--accent); font-weight:600;">{{ stats.avg_rating }}</span>
+                            <i class="fas fa-star" style="color:var(--accent); font-size:0.65rem;"></i>
+                        </td>
+                        <td>
+                            <span style="color:{% if stats.avg_sentiment > 0.3 %}var(--positive){% elif stats.avg_sentiment < 0 %}var(--negative){% else %}var(--accent){% endif %}; font-weight:600;">
+                                {{ stats.avg_sentiment|floatformat:3 }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="mini-sentiment-bar">
+                                {% if stats.review_count > 0 %}
+                                <div class="bar-positive" style="width:{% widthratio stats.positive stats.review_count 80 %}px; height:4px; border-radius:2px;"></div>
+                                <div class="bar-neutral" style="width:{% widthratio stats.neutral stats.review_count 80 %}px; height:4px; border-radius:2px;"></div>
+                                <div class="bar-negative" style="width:{% widthratio stats.negative stats.review_count 80 %}px; height:4px; border-radius:2px;"></div>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            {% if stats.review_count > 0 %}
+                            <span class="badge badge-positive">{% widthratio stats.positive stats.review_count 100 %}%</span>
+                            {% else %}
+                            <span style="color:var(--text-dim)">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- LEADERBOARDS -->
+    <div class="analytics-section">
+        <div class="analytics-section-title">
+            <i class="fas fa-trophy"></i> Restaurant Rankings
+        </div>
+        <div class="ranking-grid">
+
+            <!-- Top Rated -->
+            <div>
+                <div style="font-size:0.78rem; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:0.85rem;">
+                    <i class="fas fa-star" style="color:var(--accent)"></i> By Star Rating
+                </div>
+                <div class="rank-list">
+                    {% for r in top_rated %}
+                    <a href="/restaurant/{{ r.pk }}/" class="rank-item">
+                        <div class="rank-num {% if forloop.first %}top{% endif %}">{{ forloop.counter }}</div>
+                        <div class="rank-info">
+                            <div class="rank-name">{{ r.name }}</div>
+                            <div class="rank-sub">{{ r.get_cuisine_display }} · {{ r.total_reviews }} reviews</div>
+                        </div>
+                        <div class="rank-score" style="color:var(--accent)">{{ r.avg_rating }}<i class="fas fa-star" style="font-size:0.7rem; margin-left:2px;"></i></div>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Top Sentiment -->
+            <div>
+                <div style="font-size:0.78rem; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:0.85rem;">
+                    <i class="fas fa-brain" style="color:var(--positive)"></i> By Sentiment Score
+                </div>
+                <div class="rank-list">
+                    {% for r in top_sentiment %}
+                    <a href="/restaurant/{{ r.pk }}/" class="rank-item">
+                        <div class="rank-num {% if forloop.first %}top{% endif %}">{{ forloop.counter }}</div>
+                        <div class="rank-info">
+                            <div class="rank-name">{{ r.name }}</div>
+                            <div class="rank-sub">{{ r.positive_pct|floatformat:0 }}% positive reviews</div>
+                        </div>
+                        <div class="rank-score" style="color:var(--positive)">+{{ r.sentiment_score|floatformat:2 }}</div>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Most Reviewed -->
+            <div>
+                <div style="font-size:0.78rem; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:0.85rem;">
+                    <i class="fas fa-comments" style="color:#93c5fd"></i> Most Reviewed
+                </div>
+                <div class="rank-list">
+                    {% for r in most_reviewed %}
+                    <a href="/restaurant/{{ r.pk }}/" class="rank-item">
+                        <div class="rank-num {% if forloop.first %}top{% endif %}">{{ forloop.counter }}</div>
+                        <div class="rank-info">
+                            <div class="rank-name">{{ r.name }}</div>
+                            <div class="rank-sub">{{ r.get_cuisine_display }}</div>
+                        </div>
+                        <div class="rank-score" style="color:#93c5fd">{{ r.total_reviews }}<i class="fas fa-comment" style="font-size:0.65rem; margin-left:3px;"></i></div>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- NEEDS ATTENTION -->
+    {% if lowest_sentiment %}
+    <div class="analytics-section">
+        <div class="analytics-section-title">
+            <i class="fas fa-exclamation-triangle" style="color:var(--negative)"></i> Needs Attention
+        </div>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:1rem;">Restaurants with the lowest sentiment scores based on NLP analysis</p>
+        {% for r in lowest_sentiment %}
+        <div class="alert-card">
+            <div style="width:36px; height:36px; border-radius:10px; background:rgba(248,113,113,0.12); display:flex; align-items:center; justify-content:center; color:var(--negative); flex-shrink:0;">
+                <i class="fas fa-frown"></i>
+            </div>
+            <div class="rank-info">
+                <div class="rank-name">{{ r.name }}</div>
+                <div class="rank-sub" style="color:var(--text-muted);">
+                    {{ r.negative_pct|floatformat:0 }}% negative reviews · {{ r.total_reviews }} total reviews
+                </div>
+            </div>
+            <div style="text-align:right;">
+                <div style="font-weight:700; color:var(--negative);">{{ r.sentiment_score|floatformat:3 }}</div>
+                <a href="/restaurant/{{ r.pk }}/" style="font-size:0.75rem; color:var(--text-muted); text-decoration:none;">
+                    View <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Build SVG donut chart
+(function() {
+    const pos = {{ overall_positive_pct }};
+    const neu = {{ overall_neutral_pct }};
+    const neg = {{ overall_negative_pct }};
+    const data = [
+        { pct: pos, color: '#4ade80' },
+        { pct: neu, color: '#a78bfa' },
+        { pct: neg, color: '#f87171' },
+    ];
+
+    const svg = document.getElementById('donutChart');
+    const cx = 65, cy = 65, r = 48, innerR = 30;
+    const total = pos + neu + neg || 100;
+    let angle = -Math.PI / 2;
+
+    data.forEach(({ pct, color }) => {
+        const sweep = (pct / total) * 2 * Math.PI;
+        if (sweep < 0.01) return;
+        const x1 = cx + r * Math.cos(angle);
+        const y1 = cy + r * Math.sin(angle);
+        const x2 = cx + r * Math.cos(angle + sweep);
+        const y2 = cy + r * Math.sin(angle + sweep);
+        const ix1 = cx + innerR * Math.cos(angle);
+        const iy1 = cy + innerR * Math.sin(angle);
+        const ix2 = cx + innerR * Math.cos(angle + sweep);
+        const iy2 = cy + innerR * Math.sin(angle + sweep);
+        const large = sweep > Math.PI ? 1 : 0;
+
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', `M ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} L ${ix2} ${iy2} A ${innerR} ${innerR} 0 ${large} 0 ${ix1} ${iy1} Z`);
+        path.setAttribute('fill', color);
+        path.setAttribute('stroke', '#111114');
+        path.setAttribute('stroke-width', '2');
+        svg.appendChild(path);
+        angle += sweep;
+    });
+
+    // Center label
+    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    text.setAttribute('x', cx); text.setAttribute('y', cy - 5);
+    text.setAttribute('text-anchor', 'middle');
+    text.setAttribute('fill', '#f0ece3');
+    text.setAttribute('font-size', '16');
+    text.setAttribute('font-family', 'Playfair Display, serif');
+    text.setAttribute('font-weight', '700');
+    text.textContent = pos.toFixed(0) + '%';
+    svg.appendChild(text);
+
+    const sub = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    sub.setAttribute('x', cx); sub.setAttribute('y', cy + 12);
+    sub.setAttribute('text-anchor', 'middle');
+    sub.setAttribute('fill', '#7a7681');
+    sub.setAttribute('font-size', '9');
+    sub.textContent = 'positive';
+    svg.appendChild(sub);
+})();
+
+// Animate bars on load
+document.querySelectorAll('.hbar-fill').forEach(el => {
+    const w = el.style.width;
+    el.style.width = '0';
+    setTimeout(() => el.style.width = w, 200);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,417 @@
+{% extends 'recommendations/base.html' %}
+{% block title %}Compare Restaurants — TasteSense{% endblock %}
+
+{% block extra_css %}
+<style>
+.compare-hero {
+    background: var(--bg2); border-bottom: 1px solid var(--border);
+    padding: 2.5rem 1.5rem 2rem; position: relative; overflow: hidden;
+}
+.compare-hero-bg {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 60% 80% at 50% 50%, rgba(245,166,35,0.04) 0%, transparent 70%);
+}
+
+/* SELECTOR */
+.selector-grid {
+    display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem;
+    align-items: center; margin-bottom: 1.5rem;
+}
+@media (max-width: 600px) { .selector-grid { grid-template-columns: 1fr; } }
+
+.vs-badge {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: var(--surface2); border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Playfair Display', serif; font-weight: 900;
+    font-size: 0.8rem; color: var(--text-muted); flex-shrink: 0;
+    margin: 0 auto;
+}
+
+.select-input {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 0.75rem 1rem;
+    color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.9rem;
+    cursor: pointer; transition: border-color 0.2s;
+    appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237a7681' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 1rem center;
+    padding-right: 2.5rem;
+}
+.select-input:focus { outline: none; border-color: rgba(245,166,35,0.4); }
+
+/* COMPARE GRID */
+.compare-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;
+    margin-top: 2rem;
+}
+@media (max-width: 700px) { .compare-grid { grid-template-columns: 1fr; } }
+
+.compare-col { display: flex; flex-direction: column; gap: 1rem; }
+
+/* COMPARE CARD */
+.cmp-header {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 1.5rem;
+    position: relative; overflow: hidden;
+}
+.cmp-header.winner { border-color: rgba(245,166,35,0.4); }
+.winner-badge {
+    position: absolute; top: 1rem; right: 1rem;
+    background: var(--accent); color: #0a0a0b;
+    font-size: 0.65rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; padding: 0.2rem 0.6rem; border-radius: 20px;
+    display: flex; align-items: center; gap: 0.3rem;
+}
+
+.cmp-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem; font-weight: 900; margin-bottom: 0.3rem;
+}
+.cmp-sub { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1rem; }
+
+.metric-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 0.6rem 0; border-bottom: 1px solid var(--border); font-size: 0.85rem;
+}
+.metric-row:last-child { border-bottom: none; }
+.metric-label { color: var(--text-muted); display: flex; align-items: center; gap: 0.4rem; }
+.metric-value { font-weight: 600; }
+.metric-value.better { color: var(--positive); }
+.metric-value.worse { color: var(--negative); }
+
+/* SENTIMENT PANEL */
+.cmp-panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 1.25rem;
+}
+.cmp-panel-title {
+    font-size: 0.75rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--text-muted);
+    margin-bottom: 1rem; display: flex; align-items: center; gap: 0.4rem;
+}
+
+.big-bar-wrap { display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 1rem; }
+.big-bar-row { display: flex; align-items: center; gap: 0.75rem; }
+.big-bar-label { font-size: 0.75rem; color: var(--text-muted); min-width: 55px; }
+.big-bar-track { flex: 1; height: 8px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
+.big-bar-fill { height: 100%; border-radius: 4px; transition: width 0.7s ease; }
+.big-bar-pct { font-size: 0.75rem; font-weight: 600; min-width: 36px; text-align: right; }
+
+/* REVIEW LIST */
+.mini-review {
+    padding: 0.75rem; background: var(--bg2); border-radius: 10px;
+    margin-bottom: 0.5rem; font-size: 0.82rem;
+}
+.mini-review-header { display: flex; justify-content: space-between; margin-bottom: 0.35rem; }
+.mini-reviewer { font-weight: 600; font-size: 0.8rem; }
+.mini-review-text { color: var(--text-muted); line-height: 1.5; }
+
+/* EMPTY COMPARE */
+.compare-empty {
+    background: var(--surface); border: 2px dashed var(--border);
+    border-radius: 16px; padding: 3rem 2rem;
+    display: flex; flex-direction: column; align-items: center; gap: 0.75rem;
+    color: var(--text-dim); text-align: center;
+}
+.compare-empty i { font-size: 2rem; }
+.compare-empty p { font-size: 0.85rem; }
+
+/* RADAR-STYLE SCORE BARS */
+.radar-grid { display: flex; flex-direction: column; gap: 0.75rem; }
+.radar-row { display: flex; align-items: center; gap: 0.75rem; }
+.radar-label { font-size: 0.72rem; color: var(--text-muted); min-width: 80px; text-align: right; }
+.radar-track { flex: 1; height: 6px; background: var(--surface2); border-radius: 3px; position: relative; }
+.radar-fill { height: 100%; border-radius: 3px; position: absolute; left: 0; top: 0; }
+.radar-val { font-size: 0.72rem; font-weight: 600; min-width: 36px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="compare-hero">
+    <div class="compare-hero-bg"></div>
+    <div class="container" style="position:relative;">
+        <div style="display:inline-flex; align-items:center; gap:0.5rem; background:rgba(245,166,35,0.08); border:1px solid rgba(245,166,35,0.2); color:var(--accent); padding:0.3rem 0.85rem; border-radius:20px; font-size:0.72rem; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:0.85rem;">
+            <i class="fas fa-balance-scale"></i> Side-by-Side Comparison
+        </div>
+        <h1 style="font-family:'Playfair Display',serif; font-size:clamp(1.8rem,4vw,2.6rem); font-weight:900; letter-spacing:-0.02em; margin-bottom:0.4rem;">Compare Restaurants</h1>
+        <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:1.75rem;">Select two restaurants to compare their sentiment scores, ratings, and reviews</p>
+
+        <form method="get" id="compareForm">
+            <div class="selector-grid">
+                <div>
+                    <label style="display:block; font-size:0.72rem; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:0.4rem;">Restaurant A</label>
+                    <select name="r1" class="select-input" onchange="this.form.submit()">
+                        <option value="">— Select restaurant —</option>
+                        {% for r in restaurants %}
+                        <option value="{{ r.pk }}" {% if selected_r1 == r.pk|stringformat:'s' %}selected{% endif %}>{{ r.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="vs-badge">VS</div>
+                <div>
+                    <label style="display:block; font-size:0.72rem; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:0.4rem;">Restaurant B</label>
+                    <select name="r2" class="select-input" onchange="this.form.submit()">
+                        <option value="">— Select restaurant —</option>
+                        {% for r in restaurants %}
+                        <option value="{{ r.pk }}" {% if selected_r2 == r.pk|stringformat:'s' %}selected{% endif %}>{{ r.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+        </form>
+    </div>
+</section>
+
+<div class="container" style="padding: 1.5rem;">
+
+{% if r1_data and r2_data %}
+{% with r1=r1_data.restaurant r2=r2_data.restaurant %}
+
+    <div class="compare-grid">
+
+        <!-- COLUMN A -->
+        <div class="compare-col">
+            <!-- Header card -->
+            <div class="cmp-header {% if r1.sentiment_score > r2.sentiment_score %}winner{% endif %}">
+                {% if r1.sentiment_score > r2.sentiment_score %}
+                <div class="winner-badge"><i class="fas fa-crown"></i> Higher Sentiment</div>
+                {% endif %}
+                <div class="cmp-name">{{ r1.name }}</div>
+                <div class="cmp-sub">{{ r1.get_cuisine_display }} · {{ '$' }}{% for i in "234" %}{% if forloop.counter < r1.price_range %}{{ '$' }}{% endif %}{% endfor %} · {{ r1.location }}</div>
+                <div class="metric-row">
+                    <span class="metric-label"><i class="fas fa-star"></i> Avg Rating</span>
+                    <span class="metric-value {% if r1.avg_rating > r2.avg_rating %}better{% elif r1.avg_rating < r2.avg_rating %}worse{% endif %}">
+                        {{ r1.avg_rating }} ★
+                    </span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label"><i class="fas fa-brain"></i> Sentiment Score</span>
+                    <span class="metric-value {% if r1.sentiment_score > r2.sentiment_score %}better{% elif r1.sentiment_score < r2.sentiment_score %}worse{% endif %}">
+                        {{ r1.sentiment_score|floatformat:3 }}
+                    </span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label"><i class="fas fa-comments"></i> Total Reviews</span>
+                    <span class="metric-value {% if r1.total_reviews > r2.total_reviews %}better{% elif r1.total_reviews < r2.total_reviews %}worse{% endif %}">
+                        {{ r1.total_reviews }}
+                    </span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label"><i class="fas fa-smile"></i> Positive Rate</span>
+                    <span class="metric-value {% if r1.positive_pct > r2.positive_pct %}better{% elif r1.positive_pct < r2.positive_pct %}worse{% endif %}">
+                        {{ r1.positive_pct|floatformat:0 }}%
+                    </span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label"><i class="fas fa-dollar-sign"></i> Price Range</span>
+                    <span class="metric-value">{% for i in "1234" %}{% if forloop.counter <= r1.price_range %}${% endif %}{% endfor %}</span>
+                </div>
+            </div>
+
+            <!-- Sentiment breakdown -->
+            <div class="cmp-panel">
+                <div class="cmp-panel-title"><i class="fas fa-chart-bar"></i> Sentiment Breakdown</div>
+                <div class="big-bar-wrap">
+                    <div class="big-bar-row">
+                        <span class="big-bar-label" style="color:var(--positive)">Positive</span>
+                        <div class="big-bar-track">
+                            <div class="big-bar-fill" style="width:{{ r1.positive_pct }}%; background:var(--positive);"></div>
+                        </div>
+                        <span class="big-bar-pct" style="color:var(--positive)">{{ r1.positive_pct|floatformat:0 }}%</span>
+                    </div>
+                    <div class="big-bar-row">
+                        <span class="big-bar-label" style="color:var(--neutral)">Neutral</span>
+                        <div class="big-bar-track">
+                            <div class="big-bar-fill" style="width:{{ r1.neutral_pct }}%; background:var(--neutral);"></div>
+                        </div>
+                        <span class="big-bar-pct" style="color:var(--neutral)">{{ r1.neutral_pct|floatformat:0 }}%</span>
+                    </div>
+                    <div class="big-bar-row">
+                        <span class="big-bar-label" style="color:var(--negative)">Negative</span>
+                        <div class="big-bar-track">
+                            <div class="big-bar-fill" style="width:{{ r1.negative_pct }}%; background:var(--negative);"></div>
+                        </div>
+                        <span class="big-bar-pct" style="color:var(--negative)">{{ r1.negative_pct|floatformat:0 }}%</span>
+                    </div>
+                </div>
+                {% if r1_data.summary %}
+                <div style="font-size:0.78rem; color:var(--text-muted); font-style:italic; border-top:1px solid var(--border); padding-top:0.75rem; line-height:1.6;">
+                    "{{ r1_data.summary|truncatechars:180 }}"
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Keywords -->
+            {% if r1_data.keywords %}
+            <div class="cmp-panel">
+                <div class="cmp-panel-title"><i class="fas fa-tags"></i> Common Keywords</div>
+                <div style="display:flex; flex-wrap:wrap; gap:0.4rem;">
+                    {% for kw in r1_data.keywords %}<span class="tag">{{ kw }}</span>{% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Recent Reviews -->
+            <div class="cmp-panel">
+                <div class="cmp-panel-title"><i class="fas fa-comment-dots"></i> Recent Reviews</div>
+                {% for review in r1_data.reviews %}
+                <div class="mini-review">
+                    <div class="mini-review-header">
+                        <span class="mini-reviewer">{{ review.reviewer_name }}</span>
+                        <span class="badge badge-{{ review.sentiment }}" style="font-size:0.65rem;">{{ review.sentiment }}</span>
+                    </div>
+                    <div class="mini-review-text">{{ review.text|truncatechars:120 }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- COLUMN B -->
+        <div class="compare-col">
+            <div class="cmp-header {% if r2.sentiment_score > r1.sentiment_score %}winner{% endif %}">
+                {% if r2.sentiment_score > r1.sentiment_score %}
+                <div class="winner-badge"><i class="fas fa-crown"></i> Higher Sentiment</div>
+                {% endif %}
+                <div class="cmp-name">{{ r2.name }}</div>
+                <div class="cmp-sub">{{ r2.get_cuisine_display }} · {{ '$' }}{% for i in "234" %}{% if forloop.counter < r2.price_range %}{{ '$' }}{% endif %}{% endfor %} · {{ r2.location }}</div>
+                <div class="metric-row">
+                    <span class="metric-label"><i class="fas fa-star"></i> Avg Rating</span>
+                    <span class="metric-value {% if r2.avg_rating > r1.avg_rating %}better{% elif r2.avg_rating < r1.avg_rating %}worse{% endif %}">
+                        {{ r2.avg_rating }} ★
+                    </span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label"><i class="fas fa-brain"></i> Sentiment Score</span>
+                    <span class="metric-value {% if r2.sentiment_score > r1.sentiment_score %}better{% elif r2.sentiment_score < r1.sentiment_score %}worse{% endif %}">
+                        {{ r2.sentiment_score|floatformat:3 }}
+                    </span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label"><i class="fas fa-comments"></i> Total Reviews</span>
+                    <span class="metric-value {% if r2.total_reviews > r1.total_reviews %}better{% elif r2.total_reviews < r1.total_reviews %}worse{% endif %}">
+                        {{ r2.total_reviews }}
+                    </span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label"><i class="fas fa-smile"></i> Positive Rate</span>
+                    <span class="metric-value {% if r2.positive_pct > r1.positive_pct %}better{% elif r2.positive_pct < r1.positive_pct %}worse{% endif %}">
+                        {{ r2.positive_pct|floatformat:0 }}%
+                    </span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label"><i class="fas fa-dollar-sign"></i> Price Range</span>
+                    <span class="metric-value">{% for i in "1234" %}{% if forloop.counter <= r2.price_range %}${% endif %}{% endfor %}</span>
+                </div>
+            </div>
+
+            <div class="cmp-panel">
+                <div class="cmp-panel-title"><i class="fas fa-chart-bar"></i> Sentiment Breakdown</div>
+                <div class="big-bar-wrap">
+                    <div class="big-bar-row">
+                        <span class="big-bar-label" style="color:var(--positive)">Positive</span>
+                        <div class="big-bar-track">
+                            <div class="big-bar-fill" style="width:{{ r2.positive_pct }}%; background:var(--positive);"></div>
+                        </div>
+                        <span class="big-bar-pct" style="color:var(--positive)">{{ r2.positive_pct|floatformat:0 }}%</span>
+                    </div>
+                    <div class="big-bar-row">
+                        <span class="big-bar-label" style="color:var(--neutral)">Neutral</span>
+                        <div class="big-bar-track">
+                            <div class="big-bar-fill" style="width:{{ r2.neutral_pct }}%; background:var(--neutral);"></div>
+                        </div>
+                        <span class="big-bar-pct" style="color:var(--neutral)">{{ r2.neutral_pct|floatformat:0 }}%</span>
+                    </div>
+                    <div class="big-bar-row">
+                        <span class="big-bar-label" style="color:var(--negative)">Negative</span>
+                        <div class="big-bar-track">
+                            <div class="big-bar-fill" style="width:{{ r2.negative_pct }}%; background:var(--negative);"></div>
+                        </div>
+                        <span class="big-bar-pct" style="color:var(--negative)">{{ r2.negative_pct|floatformat:0 }}%</span>
+                    </div>
+                </div>
+                {% if r2_data.summary %}
+                <div style="font-size:0.78rem; color:var(--text-muted); font-style:italic; border-top:1px solid var(--border); padding-top:0.75rem; line-height:1.6;">
+                    "{{ r2_data.summary|truncatechars:180 }}"
+                </div>
+                {% endif %}
+            </div>
+
+            {% if r2_data.keywords %}
+            <div class="cmp-panel">
+                <div class="cmp-panel-title"><i class="fas fa-tags"></i> Common Keywords</div>
+                <div style="display:flex; flex-wrap:wrap; gap:0.4rem;">
+                    {% for kw in r2_data.keywords %}<span class="tag">{{ kw }}</span>{% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="cmp-panel">
+                <div class="cmp-panel-title"><i class="fas fa-comment-dots"></i> Recent Reviews</div>
+                {% for review in r2_data.reviews %}
+                <div class="mini-review">
+                    <div class="mini-review-header">
+                        <span class="mini-reviewer">{{ review.reviewer_name }}</span>
+                        <span class="badge badge-{{ review.sentiment }}" style="font-size:0.65rem;">{{ review.sentiment }}</span>
+                    </div>
+                    <div class="mini-review-text">{{ review.text|truncatechars:120 }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- VERDICT -->
+    <div style="margin-top:1.5rem; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:1.5rem; text-align:center;">
+        <div style="font-family:'Playfair Display',serif; font-size:1.1rem; font-weight:700; margin-bottom:0.5rem;">
+            <i class="fas fa-gavel" style="color:var(--accent)"></i> TasteSense Verdict
+        </div>
+        {% if r1.sentiment_score > r2.sentiment_score %}
+        <p style="color:var(--text-muted); font-size:0.9rem;">
+            <strong style="color:var(--text);">{{ r1.name }}</strong> wins with a higher sentiment score
+            (<span style="color:var(--positive);">+{{ r1.sentiment_score|floatformat:3 }}</span> vs
+            <span style="color:var(--text-muted);">{{ r2.sentiment_score|floatformat:3 }}</span>)
+            and {{ r1.positive_pct|floatformat:0 }}% positive reviews.
+        </p>
+        {% elif r2.sentiment_score > r1.sentiment_score %}
+        <p style="color:var(--text-muted); font-size:0.9rem;">
+            <strong style="color:var(--text);">{{ r2.name }}</strong> wins with a higher sentiment score
+            (<span style="color:var(--positive);">+{{ r2.sentiment_score|floatformat:3 }}</span> vs
+            <span style="color:var(--text-muted);">{{ r1.sentiment_score|floatformat:3 }}</span>)
+            and {{ r2.positive_pct|floatformat:0 }}% positive reviews.
+        </p>
+        {% else %}
+        <p style="color:var(--text-muted); font-size:0.9rem;">It's a tie! Both restaurants have identical sentiment scores. Check the star ratings and review details to make your choice.</p>
+        {% endif %}
+
+        <div style="display:flex; gap:0.75rem; justify-content:center; margin-top:1rem; flex-wrap:wrap;">
+            <a href="/restaurant/{{ r1.pk }}/" class="btn btn-ghost" style="font-size:0.8rem;">
+                <i class="fas fa-store"></i> View {{ r1.name }}
+            </a>
+            <a href="/restaurant/{{ r2.pk }}/" class="btn btn-ghost" style="font-size:0.8rem;">
+                <i class="fas fa-store"></i> View {{ r2.name }}
+            </a>
+        </div>
+    </div>
+
+{% endwith %}
+{% elif r1_data or r2_data %}
+    {% with r=r1_data.restaurant|default:r2_data.restaurant %}
+    <div style="text-align:center; padding:2rem; color:var(--text-muted);">
+        <i class="fas fa-arrow-up" style="font-size:1.5rem; margin-bottom:0.5rem; display:block;"></i>
+        <p>Select a second restaurant above to compare.</p>
+    </div>
+    {% endwith %}
+{% else %}
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; margin-top:1rem;">
+        <div class="compare-empty">
+            <i class="fas fa-store"></i>
+            <p>Select Restaurant A<br>from the dropdown above</p>
+        </div>
+        <div class="compare-empty">
+            <i class="fas fa-store"></i>
+            <p>Select Restaurant B<br>from the dropdown above</p>
+        </div>
+    </div>
+{% endif %}
+</div>
+{% endblock %}

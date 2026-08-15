@@ -1,0 +1,724 @@
+{% extends 'recommendations/base.html' %}
+{% block title %}{{ restaurant.name }} — TasteSense{% endblock %}
+
+{% block extra_css %}
+<style>
+.detail-hero {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 3rem 1.5rem 2rem;
+    position: relative; overflow: hidden;
+}
+.detail-hero-bg {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 60% 80% at 80% 50%, rgba(245,166,35,0.05) 0%, transparent 70%);
+}
+.detail-hero-inner { position: relative; display: flex; gap: 2rem; align-items: flex-start; flex-wrap: wrap; }
+
+.detail-icon {
+    width: 80px; height: 80px; border-radius: 20px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2.5rem; flex-shrink: 0;
+}
+
+.detail-meta { flex: 1; min-width: 260px; }
+
+.detail-name {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 900;
+    letter-spacing: -0.02em; margin-bottom: 0.5rem;
+}
+
+.detail-info-row {
+    display: flex; flex-wrap: wrap; gap: 1rem;
+    font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;
+}
+.detail-info-row span { display: flex; align-items: center; gap: 0.4rem; }
+
+.detail-rating-big {
+    display: flex; align-items: baseline; gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+.rating-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 3rem; font-weight: 900; color: var(--accent); line-height: 1;
+}
+.rating-details { font-size: 0.8rem; color: var(--text-muted); }
+
+.detail-aside {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 1.5rem;
+    min-width: 240px; flex-shrink: 0;
+}
+
+/* CONTENT LAYOUT */
+.detail-content { padding: 2.5rem 1.5rem; }
+.detail-grid { display: grid; grid-template-columns: 1fr 360px; gap: 2rem; }
+@media (max-width: 900px) { .detail-grid { grid-template-columns: 1fr; } }
+
+/* CTA PANEL */
+.cta-panel {
+    background: linear-gradient(135deg, rgba(245,166,35,0.08) 0%, rgba(232,83,63,0.05) 100%);
+    border: 1px solid rgba(245,166,35,0.2);
+    border-radius: 16px; padding: 1.5rem; margin-bottom: 1.5rem;
+}
+.cta-title {
+    font-family: 'Playfair Display', serif; font-size: 1rem; font-weight: 700;
+    display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem;
+}
+.cta-primary-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-bottom: 0.75rem;
+}
+.cta-big-btn {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 0.3rem; padding: 0.9rem 0.5rem;
+    border-radius: 12px; text-decoration: none;
+    font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: 0.85rem;
+    transition: all 0.2s; border: none; cursor: pointer;
+}
+.cta-big-btn i { font-size: 1.3rem; }
+.cta-big-btn .sub { font-size: 0.65rem; font-weight: 400; opacity: 0.8; }
+.cta-call { background: var(--accent); color: #0a0a0b; }
+.cta-call:hover { background: #e8953d; transform: translateY(-2px); box-shadow: 0 8px 24px rgba(245,166,35,0.3); }
+.cta-maps { background: rgba(255,255,255,0.07); color: var(--text); border: 1px solid var(--border); }
+.cta-maps:hover { background: rgba(255,255,255,0.12); transform: translateY(-2px); }
+.delivery-platforms { display: flex; flex-direction: column; gap: 0.5rem; }
+.delivery-btn {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.65rem 1rem; border-radius: 10px; text-decoration: none;
+    transition: all 0.18s; font-size: 0.85rem; font-weight: 500;
+    font-family: 'DM Sans', sans-serif;
+}
+.delivery-btn .platform-icon-sm {
+    width: 30px; height: 30px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0;
+}
+.delivery-btn .btn-label { flex: 1; }
+.delivery-btn .btn-arrow { font-size: 0.7rem; opacity: 0.5; }
+.delivery-btn:hover .btn-arrow { opacity: 1; transform: translateX(3px); }
+.swiggy-btn { background: rgba(252,128,25,0.1); color: #fc8019; border: 1px solid rgba(252,128,25,0.2); }
+.swiggy-btn:hover { background: rgba(252,128,25,0.18); transform: translateX(3px); }
+.zomato-btn { background: rgba(226,68,54,0.1); color: #e24436; border: 1px solid rgba(226,68,54,0.2); }
+.zomato-btn:hover { background: rgba(226,68,54,0.18); transform: translateX(3px); }
+.uber-btn { background: rgba(6,211,40,0.1); color: #06d328; border: 1px solid rgba(6,211,40,0.2); }
+.uber-btn:hover { background: rgba(6,211,40,0.18); transform: translateX(3px); }
+.no-delivery-hint {
+    text-align: center; padding: 0.75rem; border-radius: 8px;
+    background: rgba(255,255,255,0.03); border: 1px dashed var(--border);
+    font-size: 0.78rem; color: var(--text-dim);
+}
+
+/* SENTIMENT PANEL */
+.sentiment-panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 1.5rem; margin-bottom: 1.5rem;
+}
+
+.panel-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem; font-weight: 700;
+    display: flex; align-items: center; gap: 0.5rem;
+    margin-bottom: 1.25rem; color: var(--text);
+}
+.panel-title i { color: var(--accent); }
+
+.big-sentiment {
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 0.5rem;
+    padding: 1.5rem; background: var(--bg2);
+    border-radius: 12px; margin-bottom: 1.25rem;
+}
+.big-score {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.5rem; font-weight: 900; line-height: 1;
+}
+.big-score.positive { color: var(--positive); }
+.big-score.negative { color: var(--negative); }
+.big-score.neutral { color: var(--neutral); }
+
+.pct-row {
+    display: flex; gap: 0.5rem; margin-bottom: 1rem;
+}
+.pct-block {
+    flex: 1; border-radius: 10px; padding: 0.75rem 0.5rem;
+    text-align: center;
+}
+.pct-block.pos { background: rgba(74,222,128,0.1); }
+.pct-block.neg { background: rgba(248,113,113,0.1); }
+.pct-block.neu { background: rgba(167,139,250,0.1); }
+.pct-num { font-size: 1.3rem; font-weight: 700; display: block; }
+.pct-block.pos .pct-num { color: var(--positive); }
+.pct-block.neg .pct-num { color: var(--negative); }
+.pct-block.neu .pct-num { color: var(--neutral); }
+.pct-lbl { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+
+.stacked-bar {
+    height: 8px; border-radius: 4px; overflow: hidden;
+    display: flex; gap: 2px; margin-bottom: 1.5rem;
+}
+
+.keyword-cloud { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+/* SUMMARY BOX */
+.summary-box {
+    background: rgba(245,166,35,0.06);
+    border: 1px solid rgba(245,166,35,0.15);
+    border-radius: 12px; padding: 1.25rem;
+    font-size: 0.85rem; line-height: 1.7;
+    color: var(--text-muted); font-style: italic;
+    position: relative; margin-bottom: 1.5rem;
+}
+.summary-box::before {
+    content: '"';
+    position: absolute; top: -0.5rem; left: 1rem;
+    font-family: 'Playfair Display', serif;
+    font-size: 4rem; color: var(--accent); opacity: 0.3; line-height: 1;
+}
+
+/* REVIEWS */
+.reviews-section { }
+.section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem; font-weight: 700;
+    margin-bottom: 1.5rem;
+    display: flex; align-items: center; gap: 0.5rem;
+}
+
+.review-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 1.25rem;
+    margin-bottom: 1rem; transition: border-color 0.2s;
+}
+.review-card:hover { border-color: rgba(245,166,35,0.2); }
+
+.review-header {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    margin-bottom: 0.75rem;
+}
+.reviewer-info { display: flex; align-items: center; gap: 0.75rem; }
+.reviewer-avatar {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: var(--surface2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.9rem; font-weight: 600; color: var(--text-muted);
+    flex-shrink: 0;
+}
+.reviewer-name { font-weight: 600; font-size: 0.9rem; }
+.review-date { font-size: 0.75rem; color: var(--text-dim); }
+
+.review-text { font-size: 0.875rem; color: var(--text-muted); line-height: 1.7; margin-bottom: 0.75rem; }
+
+.review-footer { display: flex; align-items: center; gap: 0.75rem; }
+
+/* ADD REVIEW FORM */
+.add-review-panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 1.5rem; margin-top: 2rem;
+}
+
+.form-group { margin-bottom: 1.25rem; }
+.form-label {
+    display: block; font-size: 0.78rem; font-weight: 600;
+    color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;
+    margin-bottom: 0.5rem;
+}
+
+.form-input {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 0.7rem 1rem;
+    color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.9rem;
+    transition: border-color 0.2s;
+}
+.form-input:focus { outline: none; border-color: rgba(245,166,35,0.4); }
+
+.form-textarea { min-height: 100px; resize: vertical; }
+
+.star-picker { display: flex; gap: 0.5rem; margin-bottom: 0.25rem; }
+.star-pick {
+    font-size: 1.5rem; cursor: pointer; color: var(--text-dim);
+    transition: color 0.15s, transform 0.15s;
+}
+.star-pick:hover, .star-pick.active { color: var(--accent); transform: scale(1.2); }
+
+.live-sentiment-indicator {
+    display: flex; align-items: center; gap: 0.5rem;
+    padding: 0.5rem 0.75rem; border-radius: 8px;
+    font-size: 0.8rem; margin-top: 0.5rem;
+    border: 1px solid var(--border);
+    transition: all 0.3s;
+}
+.indicator-dot { width: 8px; height: 8px; border-radius: 50%; transition: background 0.3s; }
+
+/* INFO CARDS */
+.info-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 1.25rem;
+    margin-bottom: 1rem;
+}
+.info-row {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.5rem 0; font-size: 0.875rem;
+    border-bottom: 1px solid var(--border);
+}
+.info-row:last-child { border-bottom: none; }
+.info-row i { color: var(--accent); width: 16px; text-align: center; }
+.info-row .info-label { color: var(--text-muted); min-width: 80px; font-size: 0.78rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- HERO BANNER -->
+<section class="detail-hero">
+    <div class="detail-hero-bg"></div>
+    <div class="container detail-hero-inner">
+        <div class="detail-icon cuisine-{{ restaurant.cuisine }}">
+            {% if restaurant.cuisine == 'italian' %}🍕
+            {% elif restaurant.cuisine == 'chinese' %}🥢
+            {% elif restaurant.cuisine == 'indian' %}🍛
+            {% elif restaurant.cuisine == 'mexican' %}🌮
+            {% elif restaurant.cuisine == 'japanese' %}🍣
+            {% elif restaurant.cuisine == 'american' %}🍔
+            {% elif restaurant.cuisine == 'thai' %}🍜
+            {% elif restaurant.cuisine == 'mediterranean' %}🫒
+            {% elif restaurant.cuisine == 'french' %}🥐
+            {% elif restaurant.cuisine == 'korean' %}🍖
+            {% else %}🍽️{% endif %}
+        </div>
+
+        <div class="detail-meta">
+            <div style="display:flex; align-items:center; gap:0.75rem; margin-bottom:0.5rem;">
+                <span class="badge badge-{% if restaurant.sentiment_score > 0.1 %}positive{% elif restaurant.sentiment_score < -0.1 %}negative{% else %}neutral{% endif %}">
+                    <i class="fas fa-brain"></i>
+                    {% if restaurant.sentiment_score > 0.1 %}Positive Sentiment
+                    {% elif restaurant.sentiment_score < -0.1 %}Negative Sentiment
+                    {% else %}Neutral Sentiment{% endif %}
+                </span>
+                <span class="tag">{{ restaurant.get_cuisine_display }}</span>
+                <span class="tag">{{ restaurant.price_range|length }}{{ restaurant.price_range|length|pluralize:"$,$" }}</span>
+            </div>
+
+            <h1 class="detail-name">{{ restaurant.name }}</h1>
+
+            <div class="detail-info-row">
+                <span><i class="fas fa-map-marker-alt"></i> {{ restaurant.location }}</span>
+                {% if restaurant.opening_hours %}
+                <span><i class="fas fa-clock"></i> {{ restaurant.opening_hours }}</span>
+                {% endif %}
+                {% if restaurant.phone %}
+                <span><i class="fas fa-phone"></i> {{ restaurant.phone }}</span>
+                {% endif %}
+            </div>
+
+            <div class="detail-rating-big">
+                <div class="rating-num">{{ restaurant.avg_rating }}</div>
+                <div>
+                    <div class="stars" style="font-size:1rem;">
+                        {% for i in "12345" %}
+                            {% if forloop.counter <= restaurant.avg_rating %}
+                                <i class="fas fa-star"></i>
+                            {% else %}
+                                <i class="far fa-star"></i>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    <div class="rating-details">Based on {{ restaurant.total_reviews }} review{{ restaurant.total_reviews|pluralize }}</div>
+                </div>
+            </div>
+
+            <p style="color:var(--text-muted); font-size:0.9rem; max-width:600px; line-height:1.7;">{{ restaurant.description }}</p>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:0.5rem; flex-shrink:0;">
+            <a href="/" class="btn btn-ghost" style="font-size:0.8rem;">
+                <i class="fas fa-arrow-left"></i> Back to Discover
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- MAIN CONTENT -->
+<section class="detail-content">
+    <div class="container">
+        <div class="detail-grid">
+
+            <!-- LEFT: Reviews -->
+            <div>
+                <!-- Summary -->
+                {% if summary %}
+                <div class="summary-box" style="padding-top:1.75rem;">
+                    {{ summary }}
+                    <div style="margin-top:0.75rem; font-size:0.75rem; color:var(--text-dim); font-style:normal;">
+                        <i class="fas fa-robot"></i> AI-generated summary from {{ restaurant.total_reviews }} reviews
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Reviews List -->
+                <div class="reviews-section">
+                    <div class="section-title">
+                        <i class="fas fa-comments" style="color:var(--accent)"></i>
+                        Customer Reviews
+                        <span style="font-size:0.8rem; font-family:'DM Sans',sans-serif; color:var(--text-muted); font-weight:400;">({{ restaurant.total_reviews }})</span>
+                    </div>
+
+                    {% for review in reviews %}
+                    <div class="review-card">
+                        <div class="review-header">
+                            <div class="reviewer-info">
+                                <div class="reviewer-avatar">{{ review.reviewer_name|first|upper }}</div>
+                                <div>
+                                    <div class="reviewer-name">{{ review.reviewer_name }}</div>
+                                    <div class="review-date">{{ review.date_posted|date:"M d, Y" }}</div>
+                                </div>
+                            </div>
+                            <div style="text-align:right;">
+                                <div class="stars" style="font-size:0.85rem;">
+                                    {% for i in "12345" %}
+                                        {% if forloop.counter <= review.rating %}<i class="fas fa-star"></i>
+                                        {% else %}<i class="far fa-star"></i>{% endif %}
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <p class="review-text">{{ review.text }}</p>
+
+                        <div class="review-footer">
+                            <span class="badge badge-{{ review.sentiment }}">
+                                <i class="fas {% if review.sentiment == 'positive' %}fa-smile{% elif review.sentiment == 'negative' %}fa-frown{% else %}fa-meh{% endif %}"></i>
+                                {{ review.sentiment|capfirst }}
+                            </span>
+                            <span style="font-size:0.75rem; color:var(--text-dim);">
+                                Score: {{ review.sentiment_score|floatformat:3 }}
+                            </span>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div style="text-align:center; padding:2rem; color:var(--text-muted);">
+                        <i class="fas fa-comment-slash" style="font-size:2rem; margin-bottom:0.75rem; color:var(--text-dim);"></i>
+                        <p>No reviews yet. Be the first!</p>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Add Review Form -->
+                <div class="add-review-panel">
+                    <div class="section-title" style="margin-bottom:1.25rem;">
+                        <i class="fas fa-pen" style="color:var(--accent)"></i> Write a Review
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label"><i class="fas fa-user"></i> Your Name</label>
+                        <input type="text" class="form-input" id="reviewerName" placeholder="Anonymous">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label"><i class="fas fa-star"></i> Rating</label>
+                        <div class="star-picker" id="starPicker">
+                            {% for i in "12345" %}
+                            <span class="star-pick far fa-star" data-val="{{ forloop.counter }}"
+                                  onmouseover="hoverStars({{ forloop.counter }})"
+                                  onmouseout="resetStars()"
+                                  onclick="setRating({{ forloop.counter }})"></span>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label"><i class="fas fa-comment"></i> Your Review</label>
+                        <textarea class="form-input form-textarea" id="reviewText"
+                                  placeholder="Share your experience..."
+                                  oninput="analyzeLive()"></textarea>
+                        <div class="live-sentiment-indicator" id="liveSentiment" style="display:none;">
+                            <div class="indicator-dot" id="indicatorDot"></div>
+                            <span id="indicatorText">Analyzing...</span>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary" onclick="submitReview()">
+                        <i class="fas fa-paper-plane"></i> Submit Review
+                    </button>
+                </div>
+            </div>
+
+            <!-- RIGHT: Sidebar -->
+            <div>
+                <!-- ═══ CTA PANEL ═══ -->
+                <div class="cta-panel">
+                    <div class="cta-title">
+                        <i class="fas fa-bolt" style="color:var(--accent)"></i> Quick Actions
+                    </div>
+
+                    <!-- Primary: Call + Maps -->
+                    <div class="cta-primary-row">
+                        {% if restaurant.phone %}
+                        <a href="tel:{{ restaurant.phone }}" class="cta-big-btn cta-call">
+                            <i class="fas fa-phone-alt"></i>
+                            <span>Call Now</span>
+                            <span class="sub">{{ restaurant.phone }}</span>
+                        </a>
+                        {% else %}
+                        <div class="cta-big-btn" style="background:rgba(255,255,255,0.04); color:var(--text-dim); border:1px dashed var(--border); cursor:default;">
+                            <i class="fas fa-phone-slash"></i>
+                            <span>No Phone</span>
+                            <span class="sub">Not listed</span>
+                        </div>
+                        {% endif %}
+
+                        {% if restaurant.google_maps_url %}
+                        <a href="{{ restaurant.google_maps_url }}" target="_blank" rel="noopener" class="cta-big-btn cta-maps">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <span>Get Directions</span>
+                            <span class="sub">Open in Maps</span>
+                        </a>
+                        {% else %}
+                        <a href="https://maps.google.com/?q={{ restaurant.name|urlencode }},{{ restaurant.location|urlencode }}" target="_blank" rel="noopener" class="cta-big-btn cta-maps">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <span>Find on Maps</span>
+                            <span class="sub">Google Maps</span>
+                        </a>
+                        {% endif %}
+                    </div>
+
+                    <!-- Delivery Platforms -->
+                    <div style="font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.07em; color:var(--text-muted); margin-bottom:0.5rem;">
+                        <i class="fas fa-motorcycle"></i> Order Delivery
+                    </div>
+                    <div class="delivery-platforms">
+                        {% if restaurant.swiggy_url %}
+                        <a href="{{ restaurant.swiggy_url }}" target="_blank" rel="noopener" class="delivery-btn swiggy-btn">
+                            <div class="platform-icon-sm" style="background:rgba(252,128,25,0.15);">
+                                <i class="fas fa-motorcycle"></i>
+                            </div>
+                            <div class="btn-label">
+                                <div style="font-weight:600;">Order on Swiggy</div>
+                                <div style="font-size:0.7rem; opacity:0.7;">Fast delivery · Track live</div>
+                            </div>
+                            <i class="fas fa-arrow-right btn-arrow"></i>
+                        </a>
+                        {% endif %}
+
+                        {% if restaurant.zomato_url %}
+                        <a href="{{ restaurant.zomato_url }}" target="_blank" rel="noopener" class="delivery-btn zomato-btn">
+                            <div class="platform-icon-sm" style="background:rgba(226,68,54,0.15);">
+                                <i class="fas fa-utensils"></i>
+                            </div>
+                            <div class="btn-label">
+                                <div style="font-weight:600;">Order on Zomato</div>
+                                <div style="font-size:0.7rem; opacity:0.7;">Ratings & delivery</div>
+                            </div>
+                            <i class="fas fa-arrow-right btn-arrow"></i>
+                        </a>
+                        {% endif %}
+
+                        {% if restaurant.uber_eats_url %}
+                        <a href="{{ restaurant.uber_eats_url }}" target="_blank" rel="noopener" class="delivery-btn uber-btn">
+                            <div class="platform-icon-sm" style="background:rgba(6,211,40,0.15);">
+                                <i class="fas fa-car"></i>
+                            </div>
+                            <div class="btn-label">
+                                <div style="font-weight:600;">Order on Uber Eats</div>
+                                <div style="font-size:0.7rem; opacity:0.7;">Global delivery platform</div>
+                            </div>
+                            <i class="fas fa-arrow-right btn-arrow"></i>
+                        </a>
+                        {% endif %}
+
+                        {% if not restaurant.swiggy_url and not restaurant.zomato_url and not restaurant.uber_eats_url %}
+                        <div class="no-delivery-hint">
+                            <i class="fas fa-store"></i> Dine-in only · No delivery listed
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <!-- ═══ END CTA ═══ -->
+
+                <!-- Sentiment Analysis Panel -->
+                <div class="sentiment-panel">
+                    <div class="panel-title">
+                        <i class="fas fa-brain"></i> Sentiment Analysis
+                    </div>
+
+                    <div class="big-sentiment">
+                        <div class="big-score {% if restaurant.sentiment_score > 0.1 %}positive{% elif restaurant.sentiment_score < -0.1 %}negative{% else %}neutral{% endif %}">
+                            {{ restaurant.sentiment_score|floatformat:3 }}
+                        </div>
+                        <div style="font-size:0.75rem; color:var(--text-muted);">Composite Sentiment Score (-1 to +1)</div>
+                    </div>
+
+                    <div class="pct-row">
+                        <div class="pct-block pos">
+                            <span class="pct-num">{{ restaurant.positive_pct|floatformat:0 }}%</span>
+                            <span class="pct-lbl"><i class="fas fa-smile"></i> Positive</span>
+                        </div>
+                        <div class="pct-block neu">
+                            <span class="pct-num">{{ restaurant.neutral_pct|floatformat:0 }}%</span>
+                            <span class="pct-lbl"><i class="fas fa-meh"></i> Neutral</span>
+                        </div>
+                        <div class="pct-block neg">
+                            <span class="pct-num">{{ restaurant.negative_pct|floatformat:0 }}%</span>
+                            <span class="pct-lbl"><i class="fas fa-frown"></i> Negative</span>
+                        </div>
+                    </div>
+
+                    <div class="stacked-bar">
+                        <div class="bar-positive" style="width:{{ restaurant.positive_pct }}%"></div>
+                        <div class="bar-neutral" style="width:{{ restaurant.neutral_pct }}%"></div>
+                        <div class="bar-negative" style="width:{{ restaurant.negative_pct }}%"></div>
+                    </div>
+
+                    {% if top_keywords %}
+                    <div>
+                        <div style="font-size:0.72rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted); margin-bottom:0.6rem;">
+                            <i class="fas fa-tags"></i> Common Keywords
+                        </div>
+                        <div class="keyword-cloud">
+                            {% for kw in top_keywords %}
+                            <span class="tag">{{ kw }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Info Card -->
+                <div class="info-card">
+                    <div class="panel-title" style="margin-bottom:0.75rem;">
+                        <i class="fas fa-info-circle"></i> Restaurant Info
+                    </div>
+                    {% if restaurant.phone %}
+                    <div class="info-row">
+                        <i class="fas fa-phone"></i>
+                        <span class="info-label">Phone</span>
+                        <span>{{ restaurant.phone }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="info-row">
+                        <i class="fas fa-utensils"></i>
+                        <span class="info-label">Cuisine</span>
+                        <span>{{ restaurant.get_cuisine_display }}</span>
+                    </div>
+                    <div class="info-row">
+                        <i class="fas fa-dollar-sign"></i>
+                        <span class="info-label">Price</span>
+                        <span>
+                            {% for i in "1234" %}{% if forloop.counter <= restaurant.price_range %}<i class="fas fa-circle" style="font-size:0.5rem; color:var(--accent)"></i>{% else %}<i class="fas fa-circle" style="font-size:0.5rem; color:var(--text-dim)"></i>{% endif %}{% endfor %}
+                        </span>
+                    </div>
+                    {% if restaurant.opening_hours %}
+                    <div class="info-row">
+                        <i class="fas fa-clock"></i>
+                        <span class="info-label">Hours</span>
+                        <span style="font-size:0.8rem;">{{ restaurant.opening_hours }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="info-row">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <span class="info-label">Location</span>
+                        <span style="font-size:0.8rem;">{{ restaurant.location }}</span>
+                    </div>
+                </div>
+
+                <!-- Tags -->
+                {% if restaurant.tags %}
+                <div class="info-card">
+                    <div class="panel-title" style="margin-bottom:0.75rem;">
+                        <i class="fas fa-tags"></i> Tags
+                    </div>
+                    <div style="display:flex; flex-wrap:wrap; gap:0.4rem;">
+                        {% for tag in restaurant.tags.split %}
+                        <span class="tag">{{ tag|cut:"," }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let selectedRating = 0;
+let analyzeTimer;
+const restaurantId = {{ restaurant.id }};
+
+function hoverStars(n) {
+    document.querySelectorAll('.star-pick').forEach((s, i) => {
+        s.className = i < n ? 'star-pick fas fa-star' : 'star-pick far fa-star';
+        s.style.color = i < n ? 'var(--accent)' : '';
+    });
+}
+function resetStars() {
+    document.querySelectorAll('.star-pick').forEach((s, i) => {
+        s.className = i < selectedRating ? 'star-pick fas fa-star active' : 'star-pick far fa-star';
+        s.style.color = i < selectedRating ? 'var(--accent)' : '';
+    });
+}
+function setRating(n) {
+    selectedRating = n;
+    resetStars();
+}
+
+function analyzeLive() {
+    clearTimeout(analyzeTimer);
+    analyzeTimer = setTimeout(async () => {
+        const text = document.getElementById('reviewText').value.trim();
+        const indicator = document.getElementById('liveSentiment');
+        if (!text) { indicator.style.display = 'none'; return; }
+
+        try {
+            const res = await fetch('/analyze/', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({text})
+            });
+            const data = await res.json();
+
+            const dot = document.getElementById('indicatorDot');
+            const txt = document.getElementById('indicatorText');
+            const colors = { positive: 'var(--positive)', negative: 'var(--negative)', neutral: 'var(--neutral)' };
+            const icons = { positive: '😊', negative: '😞', neutral: '😐' };
+
+            dot.style.background = colors[data.sentiment];
+            txt.textContent = `${icons[data.sentiment]} Detected as ${data.sentiment} (score: ${data.score.toFixed(3)})`;
+            indicator.style.display = 'flex';
+            indicator.style.borderColor = colors[data.sentiment] + '40';
+        } catch(e) {}
+    }, 400);
+}
+
+async function submitReview() {
+    const name = document.getElementById('reviewerName').value.trim() || 'Anonymous';
+    const text = document.getElementById('reviewText').value.trim();
+
+    if (!text) { showToast('Please write a review', 'error'); return; }
+    if (!selectedRating) { showToast('Please select a rating', 'error'); return; }
+
+    try {
+        const res = await fetch(`/restaurant/${restaurantId}/review/`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ name, text, rating: selectedRating })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+            showToast(`Review submitted! Sentiment: ${data.sentiment}`, 'success');
+            document.getElementById('reviewText').value = '';
+            document.getElementById('reviewerName').value = '';
+            selectedRating = 0;
+            resetStars();
+            document.getElementById('liveSentiment').style.display = 'none';
+            setTimeout(() => location.reload(), 1500);
+        } else {
+            showToast(data.error || 'Failed to submit', 'error');
+        }
+    } catch(e) {
+        showToast('Network error', 'error');
+    }
+}
+</script>
+{% endblock %}

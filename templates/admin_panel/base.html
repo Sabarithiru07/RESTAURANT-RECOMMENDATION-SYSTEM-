@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}TasteSense Admin{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root{
+  --bg:#07080a; --sidebar:#0d0f12; --surface:#131619; --surface2:#1a1d22;
+  --border:rgba(255,255,255,0.07); --accent:#f5a623; --accent2:#e8533f;
+  --positive:#4ade80; --negative:#f87171; --neutral:#a78bfa;
+  --text:#edeae3; --muted:#6b7280; --dim:#374151;
+  --sidebar-w:260px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;display:flex;min-height:100vh;}
+
+/* SIDEBAR */
+.sidebar{
+  width:var(--sidebar-w); background:var(--sidebar);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  position:fixed;top:0;left:0;bottom:0;z-index:50;
+  transition:transform 0.3s;
+}
+.sidebar-logo{
+  padding:1.25rem 1.5rem;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:0.75rem;
+}
+.logo-icon{
+  width:36px;height:36px;border-radius:10px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;
+  font-size:1rem;color:#0a0a0b;flex-shrink:0;
+}
+.logo-text{font-family:'Playfair Display',serif;font-size:1.05rem;font-weight:700;}
+.logo-text span{color:var(--accent);}
+.logo-badge{font-size:0.6rem;background:rgba(245,166,35,0.15);color:var(--accent);border:1px solid rgba(245,166,35,0.3);padding:0.1rem 0.4rem;border-radius:4px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;}
+
+.sidebar-nav{flex:1;padding:1rem 0.75rem;overflow-y:auto;}
+.nav-section-label{font-size:0.65rem;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--dim);padding:0.5rem 0.75rem 0.35rem;margin-top:0.5rem;}
+.nav-item{
+  display:flex;align-items:center;gap:0.7rem;
+  padding:0.6rem 0.85rem;border-radius:10px;
+  color:var(--muted);text-decoration:none;font-size:0.85rem;font-weight:500;
+  transition:all 0.15s;margin-bottom:2px;
+}
+.nav-item i{width:16px;text-align:center;font-size:0.85rem;}
+.nav-item:hover{background:var(--surface2);color:var(--text);}
+.nav-item.active{background:rgba(245,166,35,0.1);color:var(--accent);border:1px solid rgba(245,166,35,0.15);}
+.nav-item .badge-count{margin-left:auto;background:var(--accent2);color:white;font-size:0.65rem;padding:0.1rem 0.45rem;border-radius:20px;font-weight:600;}
+
+.sidebar-footer{padding:1rem;border-top:1px solid var(--border);}
+.admin-user{display:flex;align-items:center;gap:0.65rem;padding:0.6rem 0.5rem;}
+.admin-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;color:#0a0a0b;flex-shrink:0;}
+.admin-name{font-size:0.82rem;font-weight:600;}
+.admin-role{font-size:0.7rem;color:var(--muted);}
+.logout-btn{display:flex;align-items:center;gap:0.5rem;padding:0.5rem 0.75rem;color:var(--muted);text-decoration:none;font-size:0.8rem;border-radius:8px;transition:all 0.15s;margin-top:0.35rem;}
+.logout-btn:hover{background:rgba(248,113,113,0.1);color:var(--negative);}
+
+/* MAIN */
+.main-wrap{margin-left:var(--sidebar-w);flex:1;display:flex;flex-direction:column;min-height:100vh;}
+
+/* TOPBAR */
+.topbar{
+  background:rgba(7,8,10,0.8);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+  padding:0 1.5rem;height:56px;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:40;
+}
+.topbar-title{font-size:0.9rem;font-weight:600;color:var(--text);}
+.topbar-right{display:flex;align-items:center;gap:0.75rem;}
+.topbar-btn{background:var(--surface);border:1px solid var(--border);color:var(--muted);padding:0.4rem 0.85rem;border-radius:8px;font-size:0.78rem;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:0.4rem;transition:all 0.15s;font-family:'DM Sans',sans-serif;}
+.topbar-btn:hover{border-color:rgba(245,166,35,0.3);color:var(--text);}
+.topbar-btn.primary{background:var(--accent);color:#0a0a0b;border-color:var(--accent);}
+.topbar-btn.primary:hover{background:#e8953d;}
+
+/* PAGE CONTENT */
+.page-content{padding:1.75rem;flex:1;}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+.card-header{padding:1rem 1.25rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.card-title{font-size:0.85rem;font-weight:600;display:flex;align-items:center;gap:0.5rem;}
+.card-title i{color:var(--accent);}
+.card-body{padding:1.25rem;}
+
+/* STAT CARDS */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem;margin-bottom:1.5rem;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.1rem 1.25rem;}
+.stat-icon{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:0.9rem;margin-bottom:0.75rem;}
+.stat-value{font-family:'Playfair Display',serif;font-size:1.8rem;font-weight:700;line-height:1;}
+.stat-label{font-size:0.72rem;color:var(--muted);margin-top:0.2rem;text-transform:uppercase;letter-spacing:0.04em;}
+.stat-icon.orange{background:rgba(245,166,35,0.12);color:var(--accent);}
+.stat-icon.green{background:rgba(74,222,128,0.12);color:var(--positive);}
+.stat-icon.red{background:rgba(248,113,113,0.12);color:var(--negative);}
+.stat-icon.purple{background:rgba(167,139,250,0.12);color:var(--neutral);}
+.stat-icon.blue{background:rgba(147,197,253,0.12);color:#93c5fd;}
+
+/* TABLE */
+.data-table{width:100%;border-collapse:collapse;}
+.data-table th{font-size:0.68rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--dim);padding:0.6rem 1rem;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap;}
+.data-table td{padding:0.8rem 1rem;font-size:0.83rem;border-bottom:1px solid rgba(255,255,255,0.03);vertical-align:middle;}
+.data-table tr:last-child td{border-bottom:none;}
+.data-table tr:hover td{background:rgba(255,255,255,0.015);}
+.data-table a{color:var(--text);text-decoration:none;}
+.data-table a:hover{color:var(--accent);}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:0.25rem;padding:0.18rem 0.55rem;border-radius:20px;font-size:0.67rem;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;}
+.badge-positive{background:rgba(74,222,128,0.12);color:var(--positive);}
+.badge-negative{background:rgba(248,113,113,0.12);color:var(--negative);}
+.badge-neutral{background:rgba(167,139,250,0.12);color:var(--neutral);}
+.badge-featured{background:rgba(245,166,35,0.15);color:var(--accent);border:1px solid rgba(245,166,35,0.3);}
+.badge-active{background:rgba(74,222,128,0.1);color:var(--positive);}
+.badge-inactive{background:rgba(107,114,128,0.15);color:var(--muted);}
+
+/* FORMS */
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.25rem;}
+.form-group{display:flex;flex-direction:column;gap:0.45rem;}
+.form-group.full{grid-column:1/-1;}
+.form-label{font-size:0.72rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;display:flex;align-items:center;gap:0.4rem;}
+.form-label i{color:var(--accent);font-size:0.7rem;}
+.form-input,.form-select,.form-textarea{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:9px;padding:0.6rem 0.9rem;
+  color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.85rem;
+  transition:border-color 0.2s;width:100%;
+}
+.form-input:focus,.form-select:focus,.form-textarea:focus{outline:none;border-color:rgba(245,166,35,0.5);}
+.form-textarea{resize:vertical;min-height:90px;}
+.form-select{cursor:pointer;}
+.form-hint{font-size:0.7rem;color:var(--dim);}
+.form-section{margin-bottom:1.75rem;}
+.form-section-title{font-size:0.78rem;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;color:var(--muted);padding-bottom:0.5rem;border-bottom:1px solid var(--border);margin-bottom:1.1rem;display:flex;align-items:center;gap:0.4rem;}
+.form-section-title i{color:var(--accent);}
+
+/* ALERT MESSAGES */
+.messages{margin-bottom:1.25rem;}
+.message{padding:0.7rem 1rem;border-radius:9px;font-size:0.83rem;display:flex;align-items:center;gap:0.5rem;margin-bottom:0.4rem;}
+.message.success{background:rgba(74,222,128,0.1);border:1px solid rgba(74,222,128,0.25);color:var(--positive);}
+.message.error{background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.25);color:var(--negative);}
+
+/* ACTIONS */
+.action-btn{display:inline-flex;align-items:center;gap:0.3rem;padding:0.3rem 0.65rem;border-radius:7px;font-size:0.75rem;cursor:pointer;text-decoration:none;border:1px solid transparent;font-family:'DM Sans',sans-serif;transition:all 0.15s;}
+.action-btn.edit{color:#93c5fd;border-color:rgba(147,197,253,0.2);background:rgba(147,197,253,0.06);}
+.action-btn.edit:hover{background:rgba(147,197,253,0.12);}
+.action-btn.delete{color:var(--negative);border-color:rgba(248,113,113,0.2);background:rgba(248,113,113,0.06);}
+.action-btn.delete:hover{background:rgba(248,113,113,0.12);}
+.action-btn.flag{color:var(--accent);border-color:rgba(245,166,35,0.2);background:rgba(245,166,35,0.06);}
+.action-btn.verify{color:var(--positive);border-color:rgba(74,222,128,0.2);background:rgba(74,222,128,0.06);}
+.action-btn.view{color:var(--muted);border-color:var(--border);background:var(--surface2);}
+.action-btn.view:hover{color:var(--text);}
+
+/* SEARCH BAR */
+.search-bar{display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:1.25rem;}
+.search-input-wrap{position:relative;flex:1;min-width:200px;}
+.search-input-wrap i{position:absolute;left:0.75rem;top:50%;transform:translateY(-50%);color:var(--muted);font-size:0.8rem;}
+.search-input{padding-left:2.25rem;width:100%;}
+.filter-select{background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:0.6rem 0.9rem;color:var(--muted);font-size:0.82rem;cursor:pointer;font-family:'DM Sans',sans-serif;}
+
+/* DELIVERY LINKS */
+.delivery-links{display:flex;gap:0.4rem;flex-wrap:wrap;}
+.delivery-link{display:inline-flex;align-items:center;gap:0.3rem;padding:0.2rem 0.5rem;border-radius:6px;font-size:0.7rem;font-weight:600;text-decoration:none;transition:opacity 0.15s;}
+.delivery-link:hover{opacity:0.8;}
+.dl-swiggy{background:rgba(252,88,0,0.15);color:#fc5800;}
+.dl-zomato{background:rgba(225,50,44,0.15);color:#e1322c;}
+.dl-uber{background:rgba(30,30,30,0.8);color:#fff;border:1px solid rgba(255,255,255,0.15);}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  .sidebar{transform:translateX(-100%);}
+  .sidebar.open{transform:translateX(0);}
+  .main-wrap{margin-left:0;}
+  .topbar .menu-toggle{display:flex;}
+}
+.menu-toggle{display:none;background:none;border:none;color:var(--muted);font-size:1.1rem;cursor:pointer;padding:0.3rem;}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--surface2);border-radius:3px;}
+
+/* STAR RATING */
+.stars{color:var(--accent);font-size:0.75rem;}
+
+/* SENTIMENT BAR MINI */
+.sent-bar{display:flex;height:4px;border-radius:2px;overflow:hidden;gap:1px;width:60px;}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon"><i class="fas fa-utensils"></i></div>
+    <div>
+      <div class="logo-text">Taste<span>Sense</span></div>
+      <div class="logo-badge">Admin Panel</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Overview</div>
+    <a href="/admin-panel/" class="nav-item {% block nav_dashboard %}{% endblock %}">
+      <i class="fas fa-chart-line"></i> Dashboard
+    </a>
+
+    <div class="nav-section-label">Management</div>
+    <a href="/admin-panel/restaurants/" class="nav-item {% block nav_restaurants %}{% endblock %}">
+      <i class="fas fa-store"></i> Restaurants
+    </a>
+    <a href="/admin-panel/restaurants/add/" class="nav-item {% block nav_add %}{% endblock %}">
+      <i class="fas fa-plus-circle"></i> Add Restaurant
+    </a>
+    <a href="/admin-panel/reviews/" class="nav-item {% block nav_reviews %}{% endblock %}">
+      <i class="fas fa-comments"></i> Reviews
+    </a>
+
+    <div class="nav-section-label">User Site</div>
+    <a href="/" class="nav-item" target="_blank">
+      <i class="fas fa-external-link-alt"></i> View Site
+    </a>
+    <a href="/analytics/" class="nav-item" target="_blank">
+      <i class="fas fa-chart-bar"></i> Analytics
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="admin-user">
+      <div class="admin-avatar">{{ request.user.username|first|upper }}</div>
+      <div>
+        <div class="admin-name">{{ request.user.username }}</div>
+        <div class="admin-role">{% if request.user.is_superuser %}Super Admin{% else %}Staff{% endif %}</div>
+      </div>
+    </div>
+    <a href="/admin-panel/logout/" class="logout-btn">
+      <i class="fas fa-sign-out-alt"></i> Sign out
+    </a>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main-wrap">
+  <header class="topbar">
+    <div style="display:flex;align-items:center;gap:0.75rem;">
+      <button class="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">
+        <i class="fas fa-bars"></i>
+      </button>
+      <span class="topbar-title">{% block topbar_title %}Admin{% endblock %}</span>
+    </div>
+    <div class="topbar-right">
+      <a href="/admin-panel/restaurants/add/" class="topbar-btn primary">
+        <i class="fas fa-plus"></i> Add Restaurant
+      </a>
+      <a href="/" class="topbar-btn" target="_blank">
+        <i class="fas fa-eye"></i> View Site
+      </a>
+    </div>
+  </header>
+
+  <div class="page-content">
+    {% if messages %}
+    <div class="messages">
+      {% for message in messages %}
+      <div class="message {{ message.tags }}">
+        <i class="fas {% if message.tags == 'success' %}fa-check-circle{% else %}fa-exclamation-circle{% endif %}"></i>
+        {{ message }}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </div>
+</div>
+
+<script>
+// Auto-dismiss messages
+setTimeout(() => {
+  document.querySelectorAll('.message').forEach(m => m.style.opacity = '0');
+}, 4000);
+</script>
+</body>
+</html>

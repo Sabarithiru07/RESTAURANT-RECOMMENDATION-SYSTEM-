@@ -1,0 +1,113 @@
+{% extends 'admin_panel/base.html' %}
+{% block title %}Reviews — TasteSense Admin{% endblock %}
+{% block topbar_title %}<i class="fas fa-comments" style="color:var(--accent)"></i> Reviews{% endblock %}
+{% block nav_reviews %}active{% endblock %}
+
+{% block content %}
+<div class="search-bar">
+  <form method="get" style="display:contents;">
+    <div class="search-input-wrap">
+      <i class="fas fa-search"></i>
+      <input type="text" name="q" value="{{ q }}" class="form-input search-input" placeholder="Search reviewer, restaurant, text…">
+    </div>
+    <select name="sentiment" class="filter-select" onchange="this.form.submit()">
+      <option value="">All sentiments</option>
+      <option value="positive" {% if sentiment == 'positive' %}selected{% endif %}>😊 Positive</option>
+      <option value="neutral"  {% if sentiment == 'neutral'  %}selected{% endif %}>😐 Neutral</option>
+      <option value="negative" {% if sentiment == 'negative' %}selected{% endif %}>😞 Negative</option>
+    </select>
+    <select name="flagged" class="filter-select" onchange="this.form.submit()">
+      <option value="">All reviews</option>
+      <option value="1" {% if flagged == '1' %}selected{% endif %}>🚩 Flagged only</option>
+    </select>
+    <button type="submit" class="topbar-btn primary"><i class="fas fa-search"></i> Filter</button>
+    {% if q or sentiment or flagged %}<a href="/admin-panel/reviews/" class="topbar-btn"><i class="fas fa-times"></i> Clear</a>{% endif %}
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title"><i class="fas fa-list"></i> {{ total }} review{{ total|pluralize }}</div>
+  </div>
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Reviewer</th>
+          <th>Restaurant</th>
+          <th>Rating</th>
+          <th>Sentiment</th>
+          <th>Review</th>
+          <th>Date</th>
+          <th>Flags</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for review in reviews %}
+        <tr>
+          <td style="font-weight:600;font-size:0.83rem;">{{ review.reviewer_name }}</td>
+          <td>
+            <a href="/admin-panel/restaurants/{{ review.restaurant.pk }}/edit/" style="font-size:0.82rem;">
+              {{ review.restaurant.name }}
+            </a>
+          </td>
+          <td>
+            <span style="color:var(--accent);font-weight:600;">{{ review.rating }}</span>
+            <span class="stars" style="font-size:0.65rem;">★</span>
+          </td>
+          <td>
+            <span class="badge badge-{{ review.sentiment }}">
+              {% if review.sentiment == 'positive' %}<i class="fas fa-smile"></i>
+              {% elif review.sentiment == 'negative' %}<i class="fas fa-frown"></i>
+              {% else %}<i class="fas fa-meh"></i>{% endif %}
+              {{ review.sentiment }}
+            </span>
+            <div style="font-size:0.67rem;color:var(--muted);margin-top:2px;">{{ review.sentiment_score|floatformat:3 }}</div>
+          </td>
+          <td style="max-width:260px;">
+            <div style="font-size:0.78rem;color:var(--muted);line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px;" title="{{ review.text }}">
+              {{ review.text|truncatechars:90 }}
+            </div>
+          </td>
+          <td style="font-size:0.75rem;color:var(--muted);white-space:nowrap;">{{ review.date_posted|date:"M d, Y" }}</td>
+          <td>
+            {% if review.is_flagged %}<span class="badge" style="background:rgba(245,166,35,0.1);color:var(--accent);"><i class="fas fa-flag"></i> Flagged</span>{% endif %}
+            {% if review.is_verified %}<span class="badge badge-positive"><i class="fas fa-check"></i> Verified</span>{% endif %}
+            {% if not review.is_flagged and not review.is_verified %}<span style="font-size:0.7rem;color:var(--dim);">—</span>{% endif %}
+          </td>
+          <td>
+            <div style="display:flex;gap:0.3rem;flex-wrap:wrap;">
+              <form method="post" action="/admin-panel/reviews/{{ review.pk }}/action/" style="display:inline;">
+                {% csrf_token %}<input type="hidden" name="action" value="flag">
+                <button type="submit" class="action-btn flag" title="{% if review.is_flagged %}Unflag{% else %}Flag{% endif %}">
+                  <i class="fas fa-flag"></i>
+                </button>
+              </form>
+              <form method="post" action="/admin-panel/reviews/{{ review.pk }}/action/" style="display:inline;">
+                {% csrf_token %}<input type="hidden" name="action" value="verify">
+                <button type="submit" class="action-btn verify" title="{% if review.is_verified %}Unverify{% else %}Verify{% endif %}">
+                  <i class="fas fa-check-circle"></i>
+                </button>
+              </form>
+              <form method="post" action="/admin-panel/reviews/{{ review.pk }}/action/" style="display:inline;">
+                {% csrf_token %}<input type="hidden" name="action" value="delete">
+                <button type="submit" class="action-btn delete" title="Delete"
+                        onclick="return confirm('Delete this review by {{ review.reviewer_name }}?')">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" style="text-align:center;padding:2.5rem;color:var(--muted);">
+          <i class="fas fa-comment-slash" style="display:block;font-size:2rem;margin-bottom:0.75rem;color:var(--dim);"></i>
+          No reviews found.
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
