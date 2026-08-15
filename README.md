@@ -1,4 +1,4 @@
-<<<<<<< HEAD
+
 # TasteSense — Restaurant Recommendation System
 
 AI-powered restaurant recommendation system using NLP sentiment analysis and content-based filtering.
